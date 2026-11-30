@@ -1,4 +1,4 @@
-"use client";
+api/generate/route.ts"use client";
 
 import { FormEvent, useState } from "react";
 
