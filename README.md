@@ -1,3 +1,126 @@
+
+"use client";
+
+import { useState } from "react";
+
+export default function Page() {
+  const [movieTitle, setMovieTitle] = useState("");
+  const [story, setStory] = useState("");
+  const [genre, setGenre] = useState("Anime");
+  const [message, setMessage] = useState("");
+
+  function createMovie() {
+    if (!movieTitle.trim() || !story.trim()) {
+      setMessage("Please enter your movie title and story.");
+      return;
+    }
+
+    setMessage("Your movie project has been created! Add scenes to begin production.");
+  }
+
+  return (
+    <main style={{
+      minHeight: "100vh",
+      background: "#10101c",
+      color: "white",
+      padding: "25px",
+      fontFamily: "Arial"
+    }}>
+      <h1 style={{color: "#a78bfa", textAlign: "center"}}>
+        BRASSAY AI
+      </h1>
+      <h2 style={{textAlign: "center"}}>
+        MOVIE MAKER 🎬
+      </h2>
+
+      <p style={{textAlign: "center", color: "#bbb"}}>
+        Create your own amazing movies and anime stories.
+      </p>
+
+      <section style={{
+        maxWidth: "550px",
+        margin: "30px auto",
+        background: "#202033",
+        padding: "22px",
+        borderRadius: "15px"
+      }}>
+        <h3>Create a New Movie</h3>
+
+        <label>Movie Title</label>
+        <input
+          value={movieTitle}
+          onChange={e => setMovieTitle(e.target.value)}
+          placeholder="Enter movie title"
+          style={inputStyle}
+        />
+
+        <label>Movie Genre</label>
+        <select
+          value={genre}
+          onChange={e => setGenre(e.target.value)}
+          style={inputStyle}
+        >
+          <option>Anime</option>
+          <option>Action</option>
+          <option>Adventure</option>
+          <option>Fantasy</option>
+          <option>Horror</option>
+          <option>Science Fiction</option>
+        </select>
+
+        <label>Movie Story</label>
+        <textarea
+          value={story}
+          onChange={e => setStory(e.target.value)}
+          placeholder="Describe your movie story..."
+          rows={5}
+          style={inputStyle}
+        />
+
+        <button onClick={createMovie} style={buttonStyle}>
+          Create Movie Project 🎥
+        </button>
+
+        {message && <p>{message}</p>}
+      </section>
+
+      <section style={{textAlign: "center"}}>
+        <h3>Movie Production Studio</h3>
+        <p>🎭 Character Creation</p>
+        <p>🎬 Scene Planning</p>
+        <p>🎙️ Voice Production</p>
+        <p>✂️ Movie Editing</p>
+        <p>📽️ Movie Export</p>
+        <p style={{color: "#aaa"}}>
+          BRASSAY STUDIOS © 2026
+        </p>
+      </section>
+    </main>
+  );
+}
+
+const inputStyle = {
+  display: "block",
+  width: "100%",
+  padding: "12px",
+  margin: "10px 0 20px",
+  borderRadius: "8px",
+  border: "1px solid #555",
+  background: "#303044",
+  color: "white",
+  boxSizing: "border-box" as const
+};
+
+const buttonStyle = {
+  width: "100%",
+  padding: "15px",
+  borderRadius: "8px",
+  border: "none",
+  background: "#7c3aed",
+  color: "white",
+  fontWeight: "bold" as const,
+  cursor: "pointer"
+};
 # Brassay AI Movie Maker
 
 A full-stack Next.js starter that turns a movie idea into a five-scene storyboard. The current generator is a deterministic demo, so you can run the app without API keys. Add an AI provider to `app/api/generate/route.ts` when you're ready for real screenplay generation.
