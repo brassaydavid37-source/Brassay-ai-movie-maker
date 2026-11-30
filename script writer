@@ -1,1 +1,86 @@
+
+import { NextResponse } from "next/server";
+import OpenAI from "openai";
+
+export const runtime = "nodejs";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+export async function POST(request: Request) {
+  try {
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: "OpenAI API key is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const body = await request.json();
+
+    const {
+      title,
+      genre,
+      duration,
+      description,
+      style,
+    } = body;
+
+    if (!title || !genre || !description) {
+      return NextResponse.json(
+        { error: "Please provide a title, genre and story idea." },
+        { status: 400 }
+      );
+    }
+
+    const client = openai;
+
+    const response = await client.responses.create({
+      model: "gpt-5",
+      instructions: `
+You are a professional Hollywood screenwriter working for BRASSAY STUDIOS.
+
+Write original, cinematic, production-ready movie scripts.
+
+Include:
+1. Movie title
+2. Logline
+3. Main characters and descriptions
+4. Setting and world-building
+5. Opening scene
+6. Complete scene-by-scene screenplay
+7. Character dialogue
+8. Action descriptions
+9. Emotional moments
+10. A powerful ending
+
+Use professional screenplay formatting.
+Make dialogue natural and scenes visually cinematic.
+Respect the requested movie duration.
+      `,
+      input: `
+Movie title: ${title}
+Genre: ${genre}
+Duration: ${duration || "30 minutes"}
+Story idea: ${description}
+Visual style: ${style || "Hollywood cinematic"}
+      `,
+    });
+
+    return NextResponse.json({
+      success: true,
+      studio: "BRASSAY STUDIOS",
+      script: response.output_text,
+    });
+
+  } catch (error) {
+    console.error("Script Writer Error:", error);
+
+    return NextResponse.json(
+      { error: "Script generation failed. Please try again." },
+      { status: 500 }
+    );
+  }
+}
 api/generate/route.ts"use client";
