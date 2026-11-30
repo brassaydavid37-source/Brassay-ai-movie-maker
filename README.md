@@ -1,4 +1,74 @@
 
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #10101c;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+}
+
+main {
+  width: 100%;
+}
+
+h1 {
+  color: #a78bfa;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+h2,
+h3 {
+  color: #ffffff;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+button {
+  transition: opacity 0.2s ease;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+::placeholder {
+  color: #b8b8c8;
+}
+
+section {
+  margin-bottom: 25px;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 15px !important;
+  }
+
+  section {
+    width: 100%;
+  }
+}
+
 import type { Metadata } from "next";
 import "./globals.css";
 
