@@ -1,3 +1,47 @@
+
+import OpenAI from "openai";
+import { NextResponse } from "next/server";
+
+export async function POST(request: Request) {
+  try {
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OpenAI API key is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const { prompt, genre, duration } = await request.json();
+
+    const openai = new OpenAI({ apiKey });
+
+    const response = await openai.responses.create({
+      model: "gpt-5",
+      input: `Create a movie storyboard.
+Idea: ${prompt}
+Genre: ${genre}
+Duration: ${duration}
+
+Return ONLY valid JSON with:
+title, logline, genre, duration,
+scenes (array of objects with number, title,
+description, visual), and note.`
+    });
+
+    const result = JSON.parse(response.output_text);
+
+    return NextResponse.json(result);
+
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json(
+      { error: "Movie generation failed. Check your API setup." },
+      { status: 500 }
+    );
+  }
+}
 import { NextResponse } from "next/server";
 
 const sceneIdeas = [
