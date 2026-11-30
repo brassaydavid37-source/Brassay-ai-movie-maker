@@ -1,4 +1,4 @@
-{
+"openai": "^6.0.0"{
   "name": "brassay-ai-movie-maker",
   "version": "0.1.0",
   "private": true,
