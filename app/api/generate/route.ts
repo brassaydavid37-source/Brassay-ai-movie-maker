@@ -1,4 +1,91 @@
 
+import { NextRequest, NextResponse } from "next/server";
+
+export async function POST(request: NextRequest) {
+  try {
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OpenAI API key is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const body = await request.json();
+    const { prompt, genre, duration } = body;
+
+    if (
+      typeof prompt !== "string" ||
+      prompt.trim().length < 10 ||
+      prompt.length > 1000
+    ) {
+      return NextResponse.json(
+        { error: "Please enter a movie idea between 10 and 1000 characters." },
+        { status: 400 }
+      );
+    }
+
+    const response = await fetch(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-6.2-astra",
+          instructions: `You are the professional movie writer for BRASSAY STUDIOS.
+Create an exciting cinematic movie storyboard.
+Return ONLY valid JSON with these fields:
+title, logline, genre, duration, scenes, note.
+Each scene must contain:
+number, title, description, visual.
+Create 8 detailed scenes.
+Do not include markdown or text outside the JSON.`,
+          input: `Movie idea: ${prompt.trim()}
+Genre: ${genre}
+Duration: ${duration}`,
+          text: {
+            format: {
+              type: "json_object"
+            }
+          },
+          max_output_tokens: 4000
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: data.error?.message || "OpenAI request failed." },
+        { status: response.status }
+      );
+    }
+
+    const output = data.output
+      ?.flatMap((item: any) => item.content || [])
+      .find((item: any) => item.type === "output_text")?.text;
+
+    if (!output) {
+      throw new Error("GPT returned no movie storyboard.");
+    }
+
+    return NextResponse.json(JSON.parse(output));
+
+  } catch (error) {
+    console.error("Movie generation error:", error);
+
+    return NextResponse.json(
+      { error: "Movie generation failed. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 
