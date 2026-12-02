@@ -12,6 +12,78 @@ export async function POST(request: Request) {
       );
     }
 
+    const body = await request.json();
+    const idea = body.idea;
+
+    if (!idea || typeof idea !== "string") {
+      return NextResponse.json(
+        { error: "Please enter a movie idea." },
+        { status: 400 }
+      );
+    }
+
+    const response = await fetch(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-5.4",
+          input: `Create a detailed movie production package in JSON format. Include title, characters, scenes, dialogue, and video prompts. Movie idea: ${idea}`,
+          text: {
+            format: { type: "json_object" }
+          }
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: data.error?.message || "OpenAI request failed." },
+        { status: response.status }
+      );
+    }
+
+    const output = data.output
+      ?.flatMap((item: any) => item.content || [])
+      ?.find((item: any) => item.type === "output_text")
+      ?.text;
+
+    if (!output) {
+      return NextResponse.json(
+        { error: "No movie content was generated." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(JSON.parse(output));
+
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Movie generation failed. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
+import { NextResponse } from "next/server";
+
+export async function POST(request: Request) {
+  try {
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OPENAI_API_KEY is missing in Vercel." },
+        { status: 500 }
+      );
+    }
+
     let body;
 
     try {
