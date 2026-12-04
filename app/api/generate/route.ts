@@ -1,102 +1,72 @@
-
+import OpenAI from "openai";
 import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_IDEA_LENGTH = 8000;
+
+const client = () => {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the server.");
+  return new OpenAI({ apiKey });
+};
 
 export async function POST(request: Request) {
   try {
-    const apiKey = process.env.OPENAI_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: "OPENAI_API_KEY is missing." },
-        { status: 500 }
-      );
-    }
-
     const body = await request.json();
-    const idea = String(body.idea || body.prompt || "").trim();
-    const genre = String(body.genre || "Adventure");
-    const duration = String(body.duration || "30 minutes");
+    const idea = String(body.idea ?? body.prompt ?? "").trim();
+    const genre = String(body.genre ?? "Adventure").slice(0, 60);
+    const duration = String(body.duration ?? "30 minutes").slice(0, 40);
+    const mode = body.mode === "characters" ? "characters" : "movie";
 
     if (idea.length < 10) {
-      return NextResponse.json(
-        { error: "Enter a movie idea with at least 10 characters." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Enter a movie idea with at least 10 characters." }, { status: 400 });
+    }
+    if (idea.length > MAX_IDEA_LENGTH) {
+      return NextResponse.json({ error: "Please keep your movie idea under 8,000 characters." }, { status: 413 });
     }
 
-    const response = await fetch(
-      "https://api.openai.com/v1/responses",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4.1-mini",
-          instructions:
-            "You are the professional movie generator for BRASSAY STUDIOS. Return valid JSON with title, logline, and exactly six scenes. Every scene must contain title, description, and visual_prompt.",
-          input: `Create a ${duration} ${genre} movie from this idea: ${idea}. Include dialogue and cinematic AI video prompts. Return valid JSON.`,
-          text: {
-            format: { type: "json_object" }
-          }
-        })
-      }
-    );
+    const instructions = mode === "characters"
+      ? "You are the character-design department for BRASSAY STUDIOS. Create a coherent cast for the user's film. Return JSON only with title, logline, and characters: an array of 4 to 6 objects. Each object must have name, role, description, appearance, personality, and prompt. Prompts must be detailed original visual prompts suitable for an image-generation tool. Do not claim to generate images."
+      : "You are the screenwriter and storyboard department for BRASSAY STUDIOS. Return JSON only with title, logline, synopsis, and scenes: exactly six objects. Each scene must have title, description, dialogue, and visual_prompt. Create a coherent cinematic progression with clear visual continuity. Prompts are for external video-generation tools; do not claim to render video.";
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: result.error?.message || "OpenAI request failed." },
-        { status: response.status }
-      );
-    }
-
-    const output = result.output
-      ?.flatMap((item: any) => item.content || [])
-      .find((item: any) => item.type === "output_text")?.text;
-
-    if (!output) {
-      return NextResponse.json(
-        { error: "No movie was generated." },
-        { status: 500 }
-      );
-    }
-
-    const movie = JSON.parse(output);
-
-    if (
-      !movie.title ||
-      !Array.isArray(movie.scenes) ||
-      movie.scenes.length !== 6 ||
-      movie.scenes.some(
-        (scene: any) =>
-          !scene.title ||
-          !scene.description ||
-          !scene.visual_prompt
-      )
-    ) {
-      return NextResponse.json(
-        { error: "Movie scenes are incomplete." },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      title: movie.title,
-      logline: movie.logline || "",
-      genre,
-      duration,
-      scenes: movie.scenes
+    const response = await client().responses.create({
+      model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
+      instructions,
+      input: `Genre: ${genre}\nTarget length: ${duration}\nProject idea: ${idea}\nMake the output practical for an independent creator working on a mobile phone.`,
+      text: { format: { type: "json_object" } },
+      max_output_tokens: 7000,
     });
 
-  } catch (error) {
-    console.error(error);
+    const output = response.output_text;
+    if (!output) {
+      return NextResponse.json({ error: "The AI returned an empty result. Please try again." }, { status: 502 });
+    }
 
-    return NextResponse.json(
-      { error: "Movie generation failed. Please try again." },
-      { status: 500 }
-    );
+    let result: Record<string, unknown>;
+    try {
+      result = JSON.parse(output);
+    } catch {
+      return NextResponse.json({ error: "The AI response could not be read. Please try again." }, { status: 502 });
+    }
+
+    if (typeof result.title !== "string") {
+      return NextResponse.json({ error: "The generated project is incomplete. Please try again." }, { status: 502 });
+    }
+
+    if (mode === "characters" && !Array.isArray(result.characters)) {
+      return NextResponse.json({ error: "Character designs were missing from the response." }, { status: 502 });
+    }
+    if (mode === "movie" && !Array.isArray(result.scenes)) {
+      return NextResponse.json({ error: "Storyboard scenes were missing from the response." }, { status: 502 });
+    }
+
+    return NextResponse.json({ ...result, genre, duration, mode });
+  } catch (error) {
+    console.error("Movie generation error:", error);
+    const message = error instanceof Error ? error.message : "Movie generation failed.";
+    const status = message.includes("not configured") ? 503 : 500;
+    return NextResponse.json({ error: status === 503 ? message : "Movie generation failed. Check your API configuration and try again." }, { status });
   }
 }
