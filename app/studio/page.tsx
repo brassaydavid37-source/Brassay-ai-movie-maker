@@ -9,6 +9,7 @@ export default function StudioPage() {
   const [active, setActive] = useState<string>("");
   const [dialogue, setDialogue] = useState("");
   const [voice, setVoice] = useState("alloy");
+  const [delivery, setDelivery] = useState("natural");
   const [audioUrl, setAudioUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +51,7 @@ export default function StudioPage() {
       const response = await fetch("/api/voice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: dialogue, voice })
+        body: JSON.stringify({ text: dialogue, voice, delivery })
       });
       if (!response.ok) {
         const data = await response.json();
@@ -75,13 +76,13 @@ export default function StudioPage() {
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">1. AI character voice and narration</h2>
-        <p className="mt-1 text-sm text-slate-400">Turn dialogue or narration into an MP3 voice recording.</p>
+        <p className="mt-1 text-sm text-slate-400">Choose a voice and acting style for more natural, expressive dialogue and narration.</p>
         <label className="mt-5 block text-sm font-semibold">Dialogue or narration</label>
         <textarea value={dialogue} onChange={e => setDialogue(e.target.value)} maxLength={4000} rows={5} placeholder="Type what your character should say..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <select value={voice} onChange={e => setVoice(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+          <div className="grid gap-3 sm:grid-cols-2"><select value={voice} onChange={e => setVoice(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
             {["alloy","ash","ballad","coral","echo","fable","onyx","nova","sage","shimmer"].map(v => <option key={v} value={v}>{v}</option>)}
-          </select>
+          </select><select value={delivery} onChange={e => setDelivery(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="natural">Natural conversation</option><option value="emotional">Emotional</option><option value="excited">Excited</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="whisper">Whisper</option></select></div>
           <button onClick={createVoice} disabled={busy || !dialogue.trim()} className="rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Generating voice..." : "Generate AI voice"}</button>
         </div>
         {audioUrl && <div className="mt-4 rounded-xl bg-slate-950 p-4"><audio controls src={audioUrl} className="w-full" /><a href={audioUrl} download="brassay-character-voice.mp3" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Download MP3 voice</a></div>}
