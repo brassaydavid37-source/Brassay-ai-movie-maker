@@ -42,8 +42,8 @@ export async function POST(request: Request) {
 
     const userInput =
       mode === "characters"
-        ? `Create five original character designs for a ${genre} movie based on this idea: ${idea}. The planned movie length is ${duration}. Make the character appearances distinctive and consistent with the story.`
-        : `Create a ${duration} ${genre} movie concept based on this idea: ${idea}. Include a compelling story summary and six sequential cinematic scenes. Make each scene prompt useful in an AI video generator.`;
+        ? `Create five original character designs for a ${genre} movie based on this idea: ${idea}. The planned movie length is ${duration}. Make the character appearances distinctive and consistent with the story. Return the result as one valid JSON object.`
+        : `Create a ${duration} ${genre} movie concept based on this idea: ${idea}. Include a compelling story summary and six sequential cinematic scenes. Make each scene prompt useful in an AI video generator. Return the result as one valid JSON object.`;
 
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
