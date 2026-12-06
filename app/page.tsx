@@ -275,7 +275,7 @@ export default function Home() {
             Buy more credits securely through BRASSAY STUDIOS.
           </p>
           <a
-            href="https://brassaystudios.nardopay.com/p/brassayaimoviemakercredits"
+            href="https://nardopay.com/p/brassayaimoviemakercredits"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white hover:bg-purple-500"
