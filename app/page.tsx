@@ -30,6 +30,8 @@ export default function Home() {
   const [result, setResult] = useState<MovieResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   async function generate() {
     if (!idea.trim()) {
@@ -70,6 +72,23 @@ export default function Home() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function buyCredits() {
+    setPaymentLoading(true);
+    setPaymentError("");
+    try {
+      const response = await fetch("/api/nardopay", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || "Could not create a NardoPay checkout link.");
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      setPaymentError(err instanceof Error ? err.message : "Payment setup failed.");
+    } finally {
+      setPaymentLoading(false);
     }
   }
 
@@ -274,14 +293,16 @@ export default function Home() {
           <p className="mt-2 text-sm text-slate-400">
             Buy more credits securely through BRASSAY STUDIOS.
           </p>
-          <a
-            href="https://nardopay.com/p/brassayaimoviemakercredits"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white hover:bg-purple-500"
+          <button
+            onClick={buyCredits}
+            disabled={paymentLoading}
+            className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white hover:bg-purple-500 disabled:opacity-50"
           >
-            Buy Credits with NardoPay
-          </a>
+            {paymentLoading ? "Opening secure checkout..." : "Buy Credits with NardoPay"}
+          </button>
+          {paymentError && (
+            <p className="mt-3 text-sm text-red-300">{paymentError}</p>
+          )}
         </section>
 
         <footer className="mt-10 text-center text-xs text-slate-500">
