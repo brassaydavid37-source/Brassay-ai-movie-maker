@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type Clip = { id: string; name: string; url: string; file: File };
 
@@ -14,11 +14,6 @@ export default function StudioPage() {
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const activeClip = useMemo(() => clips.find(c => c.id === active), [clips, active]);
-
-  useEffect(() => () => {
-    clips.forEach(c => URL.revokeObjectURL(c.url));
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-  }, [clips, audioUrl]);
 
   function addFiles(files: FileList | null) {
     if (!files) return;
