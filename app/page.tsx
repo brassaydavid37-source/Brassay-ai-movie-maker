@@ -269,6 +269,21 @@ export default function Home() {
           </section>
         )}
 
+        <section className="mt-8 rounded-2xl border border-purple-800 bg-slate-900 p-5 text-center">
+          <h2 className="text-xl font-bold text-purple-300">Need more movie credits?</h2>
+          <p className="mt-2 text-sm text-slate-400">
+            Buy more credits securely through BRASSAY STUDIOS.
+          </p>
+          <a
+            href="https://brassaystudios.nardopay.com/p/brassayaimoviemakercredits"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white hover:bg-purple-500"
+          >
+            Buy Credits with NardoPay
+          </a>
+        </section>
+
         <footer className="mt-10 text-center text-xs text-slate-500">
           © {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved.
         </footer>
