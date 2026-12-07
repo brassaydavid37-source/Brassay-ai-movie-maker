@@ -116,6 +116,9 @@ export default function Home() {
           <p className="mt-3 text-slate-400">
             Turn your imagination into a movie concept.
           </p>
+          <a href="/owner" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">
+            Studio owner sign-in
+          </a>
         </header>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-7">
