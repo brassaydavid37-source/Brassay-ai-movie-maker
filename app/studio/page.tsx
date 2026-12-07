@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-type Clip = { id: string; name: string; url: string; file: File };
+type Clip = { id: string; name: string; url: string; file: File };\ntype Readiness = { configured?: Record<string, boolean>; capabilities?: Record<string, boolean>; note?: string };
 
 export default function StudioPage() {
   const [clips, setClips] = useState<Clip[]>([]);
