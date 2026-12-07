@@ -1,4 +1,3 @@
-
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 
@@ -15,27 +14,28 @@ export async function POST(request: Request) {
       );
     }
 
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: "OPENAI_API_KEY is not configured in the Vercel environment." },
+        { status: 503 }
+      );
+    }
 
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await openai.responses.create({
-      model: "gpt-6.2-sol",
+      // Keep this on a generally available model; do not use an unrecognized model alias.
+      model: "gpt-4.1-mini",
       instructions:
         "You are the AI movie-making assistant for BRASSAY STUDIOS. Help create movie stories, screenplays, anime characters, scenes, dialogue and video-generation prompts.",
       input: prompt,
     });
 
-    return NextResponse.json({
-      success: true,
-      result: response.output_text,
-    });
+    return NextResponse.json({ success: true, result: response.output_text });
   } catch (error) {
     console.error("OpenAI error:", error);
-
     return NextResponse.json(
-      { error: "GPT connection failed. Please try again." },
-      { status: 500 }
+      { error: "GPT connection failed. Check the OpenAI API key, project access and billing, then try again." },
+      { status: 502 }
     );
   }
 }
