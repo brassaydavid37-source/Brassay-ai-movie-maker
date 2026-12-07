@@ -24,7 +24,8 @@ type MovieResult = {
 
 export default function Home() {
   const [idea, setIdea] = useState("");
-  const [genre, setGenre] = useState("Anime");
+  const [style, setStyle] = useState("hollywood");
+  const [genre, setGenre] = useState("Action");
   const [duration, setDuration] = useState("30 minutes");
   const [mode, setMode] = useState("movie");
   const [result, setResult] = useState<MovieResult | null>(null);
@@ -52,6 +53,7 @@ export default function Home() {
         body: JSON.stringify({
           idea,
           genre,
+          style,
           duration,
           mode,
         }),
@@ -131,6 +133,23 @@ export default function Home() {
             rows={5}
             className="mb-5 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 text-white outline-none focus:border-purple-500"
           />
+
+          <div className="mb-5">
+            <label className="mb-2 block text-sm font-semibold">
+              Movie visual style
+            </label>
+            <select
+              value={style}
+              onChange={(e) => setStyle(e.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3"
+            >
+              <option value="hollywood">Hollywood realistic human film</option>
+              <option value="anime">Professional Japanese anime film</option>
+            </select>
+            <p className="mt-2 text-xs text-slate-400">
+              Choose the visual style for this movie. Professional cinematic quality is the standard for both.
+            </p>
+          </div>
 
           <div className="mb-5 grid gap-4 sm:grid-cols-2">
             <div>
