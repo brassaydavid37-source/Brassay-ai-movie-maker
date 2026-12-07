@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type Clip = { id: string; name: string; url: string; file: File };\ntype Readiness = { configured?: Record<string, boolean>; capabilities?: Record<string, boolean>; note?: string };
+type Clip = { id: string; name: string; url: string; file: File };
+type Readiness = { configured?: Record<string, boolean>; capabilities?: Record<string, boolean>; note?: string };
 
 export default function StudioPage() {
   const [clips, setClips] = useState<Clip[]>([]);
@@ -13,8 +14,17 @@ export default function StudioPage() {
   const [audioUrl, setAudioUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [statusError, setStatusError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const activeClip = useMemo(() => clips.find(c => c.id === active), [clips, active]);
+
+  useEffect(() => {
+    fetch("/api/status", { cache: "no-store" })
+      .then(async response => { if (!response.ok) throw new Error("Could not load provider status."); return response.json(); })
+      .then(setReadiness)
+      .catch(() => setStatusError("Provider readiness could not be checked."));
+  }, []);
 
   function addFiles(files: FileList | null) {
     if (!files) return;
@@ -73,6 +83,17 @@ export default function StudioPage() {
         <p className="mt-2 text-slate-400">Create character voices and organize your generated video clips.</p>
         <a className="mt-4 inline-block text-sm text-purple-300 underline" href="/">← Back to Movie Maker</a>
       </header>
+
+      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+        <h2 className="text-xl font-bold">Provider readiness</h2>
+        <p className="mt-2 text-sm text-slate-400">This checks whether server-side API settings are present. It does not reveal secret keys or confirm available balance.</p>
+        {statusError && <p role="status" className="mt-3 text-sm text-amber-300">{statusError}</p>}
+        {!readiness && !statusError && <p className="mt-3 text-sm text-slate-400">Checking configuration…</p>}
+        {readiness?.capabilities && <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          {Object.entries({ "Story and prompt generation": readiness.capabilities.storyAndPromptGeneration, "Character voice API": readiness.capabilities.characterVoiceGeneration, "Owner verification": readiness.capabilities.ownerVerification, "Direct WAN video API": readiness.capabilities.directVideoGeneration, "Customer checkout": readiness.capabilities.customerCheckout }).map(([label, ready]) => <li key={label} className="flex items-center justify-between rounded-lg bg-slate-950 p-3"><span>{label}</span><span className={ready ? "text-emerald-300" : "text-amber-300"}>{ready ? "Configured" : "Needs setup"}</span></li>)}
+        </ul>}
+        {readiness?.note && <p className="mt-3 text-xs text-slate-500">{readiness.note}</p>}
+      </section>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">1. AI character voice and narration</h2>
