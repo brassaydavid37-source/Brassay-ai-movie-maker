@@ -306,9 +306,9 @@ export default function Home() {
         </section>
 
         <section className="mt-8 rounded-2xl border border-purple-700 bg-slate-900 p-5 text-center">
-          <h2 className="text-xl font-bold text-purple-300">Movie Production Studio</h2>
-          <p className="mt-2 text-sm text-slate-400">Generate character voices and organize your video clips.</p>
-          <a href="/studio" className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white">Open Production Studio</a>
+          <h2 className="text-xl font-bold text-purple-300">BRASSAY AI Video Engine</h2>
+          <p className="mt-2 text-sm text-slate-400">Create anime and realistic human-like movie scenes inside BRASSAY.</p>
+          <a href="/engine" className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white">Open BRASSAY Video Engine</a>
         </section>
 
         <footer className="mt-10 text-center text-xs text-slate-500">
