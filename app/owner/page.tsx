@@ -30,7 +30,7 @@ export default function OwnerPage() {
       const result = await response.json();
       setIsOwner(Boolean(result.isOwner));
       setStatus(result.isOwner
-        ? "Owner verified. Your BRASSAY app account is exempt from customer credit charges."
+        ? "Owner verified. This identifies your studio account; customer credit accounting is not yet connected."
         : "Signed in, but this account is not the registered studio owner.");
     });
   }, []);
@@ -76,7 +76,7 @@ export default function OwnerPage() {
           <button disabled={busy || !supabase} className="w-full rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Please wait..." : "Sign in"}</button>
         </form>
         <p className="mt-5 rounded-xl bg-slate-950 p-4 text-sm text-slate-300">{status}</p>
-        {isOwner && <div className="mt-4 rounded-xl border border-emerald-700 p-4 text-emerald-300"><strong>Owner account verified</strong><p className="mt-1 text-sm">Unlimited BRASSAY app credits are enabled for the owner account. RunPod GPU usage is billed separately by RunPod.</p></div>}
+        {isOwner && <div className="mt-4 rounded-xl border border-emerald-700 p-4 text-emerald-300"><strong>Owner account verified</strong><p className="mt-1 text-sm">Your studio owner identity is verified. The current app does not yet have a connected credit ledger. RunPod GPU usage is billed separately by RunPod.</p></div>}
         <div className="mt-6 flex gap-3">
           <button onClick={signOut} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Sign out</button>
           <button onClick={() => router.push("/")} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Back to movie maker</button>
