@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       authenticated: true,
       isOwner,
       email: isOwner ? email : undefined,
-      ownerCredits: isOwner ? "unlimited" : undefined
+      ownerVerified: isOwner
     });
   } catch {
     return NextResponse.json({ authenticated: false, isOwner: false }, { status: 502 });
