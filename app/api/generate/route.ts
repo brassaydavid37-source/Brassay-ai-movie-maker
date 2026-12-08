@@ -4,7 +4,7 @@ type Scene = { title: string; description: string; prompt: string };
 type Character = { name: string; description: string; prompt: string };
 
 async function verifyStudioOwner(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const ownerEmail = process.env.BRASSAY_OWNER_EMAIL?.trim().toLowerCase();
@@ -29,10 +29,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
-      return NextResponse.json({ error: "OPENAI_API_KEY is missing in Vercel." }, { status: 500 });
+      return NextResponse.json({
+        error: "Free AI is not connected yet. Add GROQ_API_KEY in Vercel Project Settings → Environment Variables, then redeploy."
+      }, { status: 503 });
     }
+
     const body = await request.json();
     const idea = String(body.idea || body.prompt || "").trim();
     const genre = String(body.genre || "Adventure").trim();
@@ -51,24 +54,29 @@ export async function POST(request: Request) {
       ? `Create five original character designs in ${styleName} for a ${genre} movie: ${idea}. Planned length: ${duration}. Return one valid JSON object.`
       : `Create a ${duration} ${genre} movie concept in ${styleName} based on: ${idea}. Include a compelling summary and six sequential production-ready scenes. Return one valid JSON object.`;
 
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    // Groq offers a limited free API tier. It replaces the paid OpenAI API for text generation only.
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: "gpt-4.1-mini",
-        instructions,
-        input,
-        text: { format: { type: "json_object" } }
+        model: "openai/gpt-oss-120b",
+        messages: [
+          { role: "system", content: instructions },
+          { role: "user", content: input }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7
       })
     });
     const result = await response.json();
     if (!response.ok) {
-      return NextResponse.json({ error: result.error?.message || "OpenAI request failed." }, { status: response.status });
+      const message = result.error?.message || "Free AI provider request failed.";
+      return NextResponse.json({ error: message }, { status: response.status });
     }
-    const output = result.output
-      ?.flatMap((item: { content?: Array<{ type?: string; text?: string }> }) => item.content || [])
-      .find((item: { type?: string }) => item.type === "output_text")?.text;
-    if (!output) return NextResponse.json({ error: "The AI returned an empty result." }, { status: 502 });
+    const output = result.choices?.[0]?.message?.content;
+    if (typeof output !== "string" || !output.trim()) {
+      return NextResponse.json({ error: "The AI returned an empty result." }, { status: 502 });
+    }
     const movie = JSON.parse(output);
     if (!movie.title || typeof movie.title !== "string") {
       return NextResponse.json({ error: "The AI response did not include a movie title." }, { status: 502 });
