@@ -77,6 +77,7 @@ export default function ProductionStudio() {
     if (!videoPrompt.trim() || videoBusy) return;
     setVideoBusy(true); setError(""); setStatus(""); setGeneratedVideoUrl("");
     try {
+      if (!supabase) throw new Error("Supabase is not configured. Please contact the studio owner.");
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Please sign in through Studio owner access before generating video.");
       const response = await fetch("/api/video/generate", {
