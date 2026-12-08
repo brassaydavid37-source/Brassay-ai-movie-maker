@@ -6,13 +6,15 @@ type Clip = { id: string; name: string; url: string; file: File };
 
 export default function StudioPage() {
   const [clips, setClips] = useState<Clip[]>([]);
-  const [active, setActive] = useState<string>("");
+  const [active, setActive] = useState("");
   const [dialogue, setDialogue] = useState("");
   const [voice, setVoice] = useState("alloy");
   const [delivery, setDelivery] = useState("natural");
   const [audioUrl, setAudioUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const activeClip = useMemo(() => clips.find(c => c.id === active), [clips, active]);
 
@@ -23,6 +25,7 @@ export default function StudioPage() {
     setClips(old => [...old, ...added]);
     if (!active && added[0]) setActive(added[0].id);
     setError(incoming.length ? "" : "Choose video files such as MP4 or WebM.");
+    setStatus(incoming.length ? `${incoming.length} clip(s) added. Arrange them below before exporting.` : "");
   }
 
   function move(index: number, direction: -1 | 1) {
@@ -46,7 +49,7 @@ export default function StudioPage() {
   }
 
   async function createVoice() {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setStatus("");
     try {
       const response = await fetch("/api/voice", {
         method: "POST",
@@ -60,9 +63,81 @@ export default function StudioPage() {
       const blob = await response.blob();
       if (audioUrl) URL.revokeObjectURL(audioUrl);
       setAudioUrl(URL.createObjectURL(blob));
+      setStatus("Your character voice is ready.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Voice generation failed.");
     } finally { setBusy(false); }
+  }
+
+  async function exportMovie() {
+    if (!clips.length || exporting) return;
+    const video = document.createElement("video");
+    video.muted = false;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.style.position = "fixed";
+    video.style.left = "-10000px";
+    document.body.appendChild(video);
+    const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
+    if (!capture || typeof MediaRecorder === "undefined") {
+      video.remove();
+      setError("This browser cannot combine clips. Try the latest Chrome browser on Android.");
+      return;
+    }
+    const stream = capture.call(video);
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+    if (!mime) {
+      video.remove();
+      setError("This browser does not support WebM movie export.");
+      return;
+    }
+    const recorder = new MediaRecorder(stream, { mimeType: mime });
+    const chunks: BlobPart[] = [];
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onerror = () => {
+      setError("Movie export failed in this browser. Try fewer or shorter clips.");
+      setExporting(false);
+      video.remove();
+    };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "brassay-studios-movie.webm";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      stream.getTracks().forEach(track => track.stop());
+      video.remove();
+      setExporting(false);
+      setStatus("Movie exported as a WebM video file. You can save it on your Android phone.");
+    };
+    let index = 0;
+    const playNext = async () => {
+      if (index >= clips.length) {
+        recorder.stop();
+        return;
+      }
+      video.src = clips[index].url;
+      video.load();
+      try {
+        await video.play();
+      } catch {
+        recorder.stop();
+        setError("Playback was blocked. Tap the export button again and allow video playback.");
+      }
+      index += 1;
+    };
+    video.onended = () => { void playNext(); };
+    video.onerror = () => {
+      if (recorder.state === "recording") recorder.stop();
+      setError("A clip could not be read. Remove it and try another video file.");
+    };
+    setExporting(true);
+    setError("");
+    setStatus("Combining clips in order. Keep this page open until the download starts.");
+    recorder.start(1000);
+    await playNext();
   }
 
   return <main className="min-h-screen bg-slate-950 px-4 py-8 text-white">
@@ -70,13 +145,13 @@ export default function StudioPage() {
       <header className="text-center">
         <p className="text-sm font-bold tracking-[0.3em] text-purple-400">BRASSAY STUDIOS</p>
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">MOVIE PRODUCTION STUDIO</h1>
-        <p className="mt-2 text-slate-400">Create character voices and organize your generated video clips.</p>
+        <p className="mt-2 text-slate-400">Create character voices, arrange scenes and export your movie on Android.</p>
         <a className="mt-4 inline-block text-sm text-purple-300 underline" href="/">← Back to Movie Maker</a>
       </header>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">1. AI character voice and narration</h2>
-        <p className="mt-1 text-sm text-slate-400">Choose a voice and acting style for more natural, expressive dialogue and narration.</p>
+        <p className="mt-1 text-sm text-slate-400">Create dialogue or narration using the connected OpenAI voice API.</p>
         <label className="mt-5 block text-sm font-semibold">Dialogue or narration</label>
         <textarea value={dialogue} onChange={e => setDialogue(e.target.value)} maxLength={4000} rows={5} placeholder="Type what your character should say..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -89,20 +164,24 @@ export default function StudioPage() {
       </section>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
-        <h2 className="text-xl font-bold">2. Video clip organizer</h2>
-        <p className="mt-1 text-sm text-slate-400">Upload video clips made with your video generator, preview them and arrange their order.</p>
+        <h2 className="text-xl font-bold">2. Video clip editor and movie export</h2>
+        <p className="mt-1 text-sm text-slate-400">Add your generated anime or realistic video scenes, preview them and arrange the order.</p>
         <input ref={inputRef} type="file" accept="video/*" multiple onChange={e => addFiles(e.target.files)} className="hidden" />
-        <button onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-purple-500 px-5 py-3 font-semibold text-purple-200">＋ Add video clips</button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button onClick={() => inputRef.current?.click()} className="rounded-xl border border-purple-500 px-5 py-3 font-semibold text-purple-200">＋ Add video clips</button>
+          <button onClick={exportMovie} disabled={!clips.length || exporting} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold disabled:opacity-50">{exporting ? "Exporting movie..." : "Export combined movie"}</button>
+        </div>
         {activeClip && <div className="mt-5"><video key={activeClip.id} src={activeClip.url} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><p className="mt-2 text-sm text-slate-300">{activeClip.name}</p></div>}
         {clips.length > 0 ? <ol className="mt-5 space-y-2">{clips.map((clip, index) => <li key={clip.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-950 p-3"><button onClick={() => setActive(clip.id)} className="min-w-0 flex-1 truncate text-left text-sm">{index + 1}. {clip.name}</button><button onClick={() => move(index, -1)} aria-label="Move up" className="rounded bg-slate-800 px-3 py-2">↑</button><button onClick={() => move(index, 1)} aria-label="Move down" className="rounded bg-slate-800 px-3 py-2">↓</button><button onClick={() => removeClip(clip.id)} className="rounded bg-red-950 px-3 py-2 text-red-200">Remove</button></li>)}</ol> : <p className="mt-5 rounded-xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Your video clips will appear here.</p>}
-        <p className="mt-4 text-xs leading-5 text-amber-200/80">This first editor version previews and orders clips in this browser session. It does not yet merge them into one exported movie file. Uploaded clips are not saved to an account or cloud storage.</p>
+        <p className="mt-4 text-xs leading-5 text-amber-200/80">Export currently creates a combined WebM file in your browser, not MP4. Keep this page open during export. Very long movies or large clips may exceed your phone's available memory. Your clips stay in this browser session and are not uploaded to cloud storage.</p>
       </section>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">3. AI video generation</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-400">Use the scene prompts from Movie Maker with a video-generation service such as Kling. Direct video generation inside BRASSAY requires a supported video-provider API account and its API key; it is not connected yet.</p>
-        <a href="https://klingai.com/" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Open Kling AI</a>
+        <p className="mt-2 text-sm leading-6 text-slate-400">Prepare your scenes in Movie Maker, then generate clips with a connected video provider. Direct WAN 2.6 generation still requires your RunPod serverless endpoint ID and API key, and may incur GPU charges each time a video is generated.</p>
+        <a href="https://console.runpod.io/serverless" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Open RunPod Serverless</a>
       </section>
+      {status && <p role="status" className="rounded-xl bg-emerald-950 p-4 text-sm text-emerald-200">{status}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-950 p-4 text-sm text-red-200">{error}</p>}
       <footer className="pb-6 text-center text-xs text-slate-500">© 2026 BRASSAY STUDIOS</footer>
     </div>
