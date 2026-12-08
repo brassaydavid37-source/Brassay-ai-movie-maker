@@ -4,7 +4,7 @@ type Scene = { title: string; description: string; prompt: string };
 type Character = { name: string; description: string; prompt: string };
 
 async function verifyStudioOwner(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const ownerEmail = process.env.BRASSAY_OWNER_EMAIL?.trim().toLowerCase();
