@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
+import ProductionStudio from "@/app/components/production-studio";
 
 type Character = { name?: string; description?: string; prompt?: string };
 type MovieResult = {
@@ -120,9 +121,12 @@ export default function Home() {
           <button onClick={buyCredits} disabled={paymentLoading} className="mt-4 rounded-xl bg-purple-600 px-6 py-3 font-bold text-white disabled:opacity-50">{paymentLoading ? "Opening secure checkout..." : "Buy Credits with NardoPay"}</button>
           {paymentError && <p className="mt-3 text-sm text-red-300">{paymentError}</p>}
         </section>
-        <section className="mt-8 rounded-2xl border border-purple-700 bg-slate-900 p-5 text-center">
-          <h2 className="text-xl font-bold text-purple-300">Movie Production Studio</h2><p className="mt-2 text-sm text-slate-400">Organize your production. Free Mode does not create AI video or voice files.</p>
-          <a href="/studio" className="mt-4 inline-block rounded-xl bg-purple-600 px-6 py-3 font-bold text-white">Open Production Studio</a>
+        <section className="mt-8 rounded-2xl border border-purple-700 bg-slate-900 p-5">
+          <div className="mb-5 text-center">
+            <h2 className="text-xl font-bold text-purple-300">Your Production Workspace</h2>
+            <p className="mt-2 text-sm text-slate-400">Voice creation, video editing and movie export are now part of the main Movie Maker.</p>
+          </div>
+          <ProductionStudio />
         </section>
         <footer className="mt-10 text-center text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved.</footer>
       </div>
