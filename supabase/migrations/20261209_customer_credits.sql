@@ -36,6 +36,9 @@ alter table public.brassay_credit_wallets enable row level security;
 alter table public.brassay_credit_ledger enable row level security;
 alter table public.brassay_credit_orders enable row level security;
 
+revoke all on public.brassay_credit_wallets, public.brassay_credit_ledger, public.brassay_credit_orders from anon, authenticated;
+grant all on public.brassay_credit_wallets, public.brassay_credit_ledger, public.brassay_credit_orders to service_role;
+
 -- No direct client writes or reads. All access is through authenticated server routes
 -- using the Supabase service-role key. This prevents browser-side balance manipulation.
 
