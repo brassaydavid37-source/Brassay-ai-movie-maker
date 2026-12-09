@@ -53,46 +53,13 @@ export default function ProductionStudio() {
   }
 
   async function createVoice() {
-    setBusy(true); setError(""); setStatus("");
-    try {
-      const response = await fetch("/api/voice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: dialogue, voice, delivery })
-      });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Voice generation failed.");
-      }
-      const blob = await response.blob();
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-      setAudioUrl(URL.createObjectURL(blob));
-      setStatus("Your character voice is ready.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Voice generation failed.");
-    } finally { setBusy(false); }
+    setBusy(false);
+    setError("No-paid-API mode: built-in BRASSAY voice synthesis is not ready yet. Import an audio file made on your device instead.");
   }
 
   async function generateVideo() {
-    if (!videoPrompt.trim() || videoBusy) return;
-    setVideoBusy(true); setError(""); setStatus(""); setGeneratedVideoUrl("");
-    try {
-      if (!supabase) throw new Error("Supabase is not configured. Please contact the studio owner.");
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Please sign in through Studio owner access before generating video.");
-      const response = await fetch("/api/video/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ prompt: videoPrompt.trim() })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "WAN video generation failed.");
-      if (!data.videoUrl) throw new Error("RunPod finished without returning a video URL.");
-      setGeneratedVideoUrl(data.videoUrl);
-      setStatus("Your WAN 2.6 scene is ready. You can preview it and add it to your movie clips.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "WAN video generation failed.");
-    } finally { setVideoBusy(false); }
+    setVideoBusy(false);
+    setError("No-paid-API mode: BRASSAY's own video engine is not ready yet. Copy your scene prompt and import a video file from your phone below.");
   }
 
   async function exportMovie() {
@@ -170,44 +137,44 @@ export default function ProductionStudio() {
     if (!generatedVideoUrl) return;
     const clip: Clip = {
       id: crypto.randomUUID(),
-      name: "WAN 2.6 generated scene",
+      name: "Imported scene video",
       url: generatedVideoUrl,
       file: new File([], "wan-2-6-scene.mp4", { type: "video/mp4" })
     };
     setClips(old => [...old, clip]);
     setActive(clip.id);
-    setStatus("WAN 2.6 scene added to your editing timeline.");
+    setStatus("Imported scene added to your editing timeline.");
   }
 
   return <section className="mt-8 space-y-7">
     <div className="mx-auto max-w-5xl space-y-7">
       <header className="text-center">
         <p className="text-sm font-bold tracking-[0.3em] text-purple-400">BRASSAY STUDIOS</p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">MOVIE PRODUCTION STUDIO</h1>
-        <p className="mt-2 text-slate-400">Generate silent video scenes, arrange clips and export your movie on Android.</p>
+        <h1 className="mt-2 text-3xl font-black sm:text-4xl">BRASSAY MOVIE EDITOR</h1>
+        <p className="mt-2 text-slate-400">Prepare prompts, import media, arrange clips and export your movie on Android.</p>
       </header>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
-        <h2 className="text-xl font-bold">1. AI character voice and narration</h2>
-        <p className="mt-1 text-sm text-slate-400">Optional voice creation. WAN scene generation below does not request character voices.</p>
+        <h2 className="text-xl font-bold">1. Character dialogue and audio</h2>
+        <p className="mt-1 text-sm text-slate-400">No paid voice API is connected. Built-in BRASSAY speech synthesis is not ready; use audio files from your phone.</p>
         <label className="mt-5 block text-sm font-semibold">Dialogue or narration</label>
         <textarea value={dialogue} onChange={e => setDialogue(e.target.value)} maxLength={4000} rows={5} placeholder="Type what your character should say..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="grid gap-3 sm:grid-cols-2"><select value={voice} onChange={e => setVoice(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
             {["alloy","ash","ballad","coral","echo","fable","onyx","nova","sage","shimmer"].map(v => <option key={v} value={v}>{v}</option>)}
           </select><select value={delivery} onChange={e => setDelivery(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="natural">Natural conversation</option><option value="emotional">Emotional</option><option value="excited">Excited</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="whisper">Whisper</option></select></div>
-          <button onClick={createVoice} disabled={busy || !dialogue.trim()} className="rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Generating voice..." : "Generate AI voice"}</button>
+          <button onClick={createVoice} disabled={busy || !dialogue.trim()} className="rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Generating voice..." : "Voice generation (not yet available)"}</button>
         </div>
         {audioUrl && <div className="mt-4 rounded-xl bg-slate-950 p-4"><audio controls src={audioUrl} className="w-full" /><a href={audioUrl} download="brassay-character-voice.mp3" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Download MP3 voice</a></div>}
       </section>
 
       <section className="rounded-2xl border border-purple-700 bg-slate-900 p-5 sm:p-7">
-        <h2 className="text-xl font-bold">2. Generate a movie scene with WAN 2.6</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-300">Enter one scene prompt from your storyboard. WAN 2.6 creates a video clip from text. It will not generate character dialogue or voice in this app workflow.</p>
+        <h2 className="text-xl font-bold">2. Prepare your video scene</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-300">Write a scene prompt and copy it. BRASSAY's own video-rendering engine is not ready yet; import your video file below.</p>
         <label className="mt-4 block text-sm font-semibold">Scene prompt</label>
         <textarea value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} maxLength={5000} rows={5} placeholder="Example: A cinematic wide shot of a masked guardian standing on a rain-soaked rooftop at night..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <p className="mt-3 text-xs leading-5 text-amber-200">Paid generation: RunPod currently lists WAN 2.6 T2V at $0.50 for a 5-second 720p clip, $1.00 for 10 seconds and $1.50 for 15 seconds. Confirm your RunPod balance before generating. <a href="https://www.runpod.io/models/alibaba-wan-2-6-t2v" target="_blank" rel="noreferrer" className="underline">View model pricing</a>.</p>
-        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Generating WAN 2.6 scene..." : "Generate silent video scene"}</button>
+        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Generating WAN 2.6 scene..." : "Video generation (not yet available)"}</button>
         {generatedVideoUrl && <div className="mt-5 space-y-3"><video src={generatedVideoUrl} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><button onClick={addGeneratedVideo} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold">Add scene to movie clips</button></div>}
       </section>
 
