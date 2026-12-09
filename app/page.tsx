@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
+import CustomerCredits from "@/app/components/customer-credits";
 
 type Character = { name?: string; description?: string; prompt?: string };
 type MovieResult = {
@@ -22,8 +23,6 @@ export default function Home() {
   const [result, setResult] = useState<MovieResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [paymentLoading, setPaymentLoading] = useState(false);
-  const [paymentError, setPaymentError] = useState("");
   const projectInputRef = useRef<HTMLInputElement>(null);
   const [projectMessage, setProjectMessage] = useState("");
 
@@ -45,18 +44,6 @@ export default function Home() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally { setLoading(false); }
-  }
-
-  async function buyCredits() {
-    setPaymentLoading(true); setPaymentError("");
-    try {
-      const response = await fetch("/api/nardopay", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok || !data.url) throw new Error(data.error || "Could not create checkout link.");
-      window.location.href = data.url;
-    } catch (err) {
-      setPaymentError(err instanceof Error ? err.message : "Payment setup failed.");
-    } finally { setPaymentLoading(false); }
   }
 
   function exportProject() {
@@ -172,11 +159,7 @@ export default function Home() {
           </div>)}
         </section>}
         <InstantMovieMaker title={result?.title || "BRASSAY Original Movie"} idea={idea} genre={genre} style={style} scenes={result?.scenes || []} />
-        <section className="mt-8 rounded-2xl border border-purple-800 bg-slate-900 p-5 text-center">
-          <h2 className="text-xl font-bold text-purple-300">Customer credits</h2><p className="mt-2 text-sm text-slate-400">Credit purchasing is separate from the free built-in story planner. Only use checkout after studio payments are configured.</p>
-          <button onClick={buyCredits} disabled={paymentLoading} className="mt-4 rounded-xl bg-purple-600 px-6 py-3 font-bold text-white disabled:opacity-50">{paymentLoading ? "Opening secure checkout..." : "Buy Credits with NardoPay"}</button>
-          {paymentError && <p className="mt-3 text-sm text-red-300">{paymentError}</p>}
-        </section>
+        <CustomerCredits />
         <section className="mt-8 rounded-2xl border border-purple-700 bg-slate-900 p-5">
           <div className="mb-5 text-center">
             <h2 className="text-xl font-bold text-purple-300">Your Production Workspace</h2>
