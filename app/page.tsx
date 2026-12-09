@@ -67,12 +67,12 @@ export default function Home() {
         <header className="mb-8 text-center">
           <p className="mb-2 text-sm font-bold tracking-[0.3em] text-purple-400">BRASSAY STUDIOS</p>
           <h1 className="text-3xl font-black sm:text-5xl">BRASSAY AI MOVIE MAKER</h1>
-          <p className="mt-3 text-slate-400">BRASSAY-built story planning, with no paid AI generation API required for this step.</p>
+          <p className="mt-3 text-slate-400">BRASSAY-built planning and a no-paid-third-party-API production workspace.</p>
           <a href="/owner" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Studio owner sign-in</a>
         </header>
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-7">
           <h2 className="mb-2 text-xl font-bold">BRASSAY Story Planner</h2>
-          <p className="mb-5 rounded-lg border border-emerald-800 bg-emerald-950/50 p-3 text-sm text-emerald-200">BUILT-IN MODE: Creates a structured first-draft story outline, six scene beats, or five character concepts using code inside BRASSAY. No Groq, OpenAI, RunPod, external generation API key, or GPU is used for this planning step. This is a template-based planner, not yet an independent AI model and it does not render video.</p>
+          <p className="mb-5 rounded-lg border border-emerald-800 bg-emerald-950/50 p-3 text-sm text-emerald-200">NO-PAID-API MODE: Story planning runs inside BRASSAY without a paid AI API. Video and voice API calls are switched off to prevent unexpected charges. You can prepare prompts, import media from your phone, edit clips and export WebM. BRASSAY's own AI video and voice engines are not built yet.</p>
           <label className="mb-2 block text-sm font-semibold">Movie idea</label>
           <textarea value={idea} onChange={e => setIdea(e.target.value)} placeholder="Describe the movie you want to create..." rows={5} className="mb-5 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 text-white outline-none focus:border-purple-500" />
           <div className="mb-5">
