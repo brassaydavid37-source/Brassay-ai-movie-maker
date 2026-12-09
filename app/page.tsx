@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
@@ -24,6 +24,8 @@ export default function Home() {
   const [error, setError] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState("");
+  const projectInputRef = useRef<HTMLInputElement>(null);
+  const [projectMessage, setProjectMessage] = useState("");
 
   async function generate() {
     if (!idea.trim()) { setError("Please enter your movie idea first."); return; }
@@ -57,6 +59,47 @@ export default function Home() {
     } finally { setPaymentLoading(false); }
   }
 
+  function exportProject() {
+    const project = {
+      format: "brassay-movie-project",
+      formatVersion: 1,
+      studio: "BRASSAY STUDIOS",
+      savedAt: new Date().toISOString(),
+      movie: { idea, title: result?.title || "Untitled BRASSAY Movie", genre, style, duration, mode, result }
+    };
+    const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (project.movie.title || "brassay-project").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase() + ".brassay.json";
+    link.click();
+    URL.revokeObjectURL(url);
+    setProjectMessage("Project file saved. Keep it safe: you can import this same file on another phone or computer running BRASSAY.");
+  }
+
+  async function importProject(file?: File) {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed?.format !== "brassay-movie-project" || parsed?.formatVersion !== 1 || !parsed?.movie) {
+        throw new Error("This is not a supported BRASSAY project file.");
+      }
+      const movie = parsed.movie;
+      setIdea(typeof movie.idea === "string" ? movie.idea : "");
+      setGenre(typeof movie.genre === "string" ? movie.genre : "Action");
+      setStyle(typeof movie.style === "string" ? movie.style : "hollywood");
+      setDuration(typeof movie.duration === "string" ? movie.duration : "30 minutes");
+      setMode(typeof movie.mode === "string" ? movie.mode : "movie");
+      setResult(movie.result && typeof movie.result === "object" ? movie.result as MovieResult : null);
+      setError("");
+      setProjectMessage("BRASSAY project loaded. You can continue editing and export it again on this device.");
+    } catch (err) {
+      setProjectMessage(err instanceof Error ? err.message : "Could not open this project file.");
+    } finally {
+      if (projectInputRef.current) projectInputRef.current.value = "";
+    }
+  }
+
   async function copyText(value: string) {
     try { await navigator.clipboard.writeText(value); alert("Copied!"); }
     catch { alert("Copy failed. Please select and copy the text."); }
@@ -71,6 +114,16 @@ export default function Home() {
           <p className="mt-3 text-slate-400">BRASSAY-built planning and a no-paid-third-party-API production workspace.</p>
           <a href="/owner" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Studio owner sign-in</a>
         </header>
+        <section className="mb-6 rounded-2xl border border-cyan-800 bg-slate-900 p-5">
+          <h2 className="text-xl font-bold text-cyan-300">Portable BRASSAY Projects</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-300">Save your movie plan as a BRASSAY project file and move it between Android phones and computers. Import the file later to continue working. Your project file contains the story and settings, not generated video footage or large media files.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <button onClick={exportProject} className="rounded-xl bg-cyan-700 px-4 py-3 font-bold text-white">Save / Export Project</button>
+            <button onClick={() => projectInputRef.current?.click()} className="rounded-xl border border-cyan-600 px-4 py-3 font-bold text-cyan-200">Open / Import Project</button>
+          </div>
+          <input ref={projectInputRef} type="file" accept=".json,.brassay.json,application/json" className="hidden" onChange={e => importProject(e.target.files?.[0])} />
+          {projectMessage && <p role="status" className="mt-3 rounded-lg bg-cyan-950 p-3 text-sm text-cyan-200">{projectMessage}</p>}
+        </section>
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-7">
           <h2 className="mb-2 text-xl font-bold">BRASSAY Story Planner</h2>
           <p className="mb-5 rounded-lg border border-emerald-800 bg-emerald-950/50 p-3 text-sm text-emerald-200">NO-PAID-API MODE: Story planning runs inside BRASSAY without a paid AI API. Video and voice API calls are switched off to prevent unexpected charges. You can prepare prompts, import media from your phone, edit clips and export WebM. BRASSAY's own AI video and voice engines are not built yet.</p>
