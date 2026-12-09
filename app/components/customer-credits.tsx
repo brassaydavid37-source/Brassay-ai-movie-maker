@@ -29,13 +29,13 @@ export default function CustomerCredits() {
       setSessionToken(data.session.access_token);
       await loadBalance(data.session.access_token);
       const params = new URLSearchParams(window.location.search);
-      const sessionId = params.get("session_id");
-      if (params.get("payment") === "success" && sessionId) {
+      const orderId = params.get("order_id");
+      if (params.get("payment") === "success" && orderId) {
         setMessage("Checking your NardoPay payment securely...");
         const verified = await fetch("/api/nardopay/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
-          body: JSON.stringify({ session_id: sessionId })
+          body: JSON.stringify({ order_id: orderId })
         });
         const result = await verified.json();
         if (alive) {
