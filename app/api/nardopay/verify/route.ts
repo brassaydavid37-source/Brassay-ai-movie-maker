@@ -16,20 +16,23 @@ export async function POST(request: Request) {
   let sessionId = "";
   try {
     const body = await request.json();
-    sessionId = String(body.session_id || "").trim();
+    sessionId = String(body.order_id || "").trim();
   } catch { /* handled below */ }
-  if (!sessionId || sessionId.length > 200) return NextResponse.json({ error: "Missing checkout session reference." }, { status: 400 });
+  if (!sessionId || sessionId.length > 200) return NextResponse.json({ error: "Missing order reference." }, { status: 400 });
 
   const { data: order, error: orderError } = await admin.from("brassay_credit_orders")
     .select("id,credits,status,transaction_id")
-    .eq("checkout_session_id", sessionId)
+    .eq("id", sessionId)
     .eq("user_id", user.id)
     .maybeSingle();
   if (orderError || !order) return NextResponse.json({ error: "This checkout does not belong to your account." }, { status: 404 });
   if (order.status === "paid") return NextResponse.json({ paid: true, credits: order.credits, alreadyApplied: true });
+  const { data: orderSession, error: sessionLookupError } = await admin.from("brassay_credit_orders").select("checkout_session_id").eq("id", order.id).single();
+  if (sessionLookupError || !orderSession?.checkout_session_id) return NextResponse.json({ error: "Checkout session is not saved for this order yet." }, { status: 409 });
+  const checkoutSessionId = orderSession.checkout_session_id;
 
   try {
-    const response = await fetch(`${NARDO_BASE}/create-checkout-session?id=${encodeURIComponent(sessionId)}`, {
+    const response = await fetch(`${NARDO_BASE}/create-checkout-session?id=${encodeURIComponent(checkoutSessionId)}`, {
       headers: { Authorization: `Bearer ${apiKey}` },
       cache: "no-store"
     });
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
     if (!transactionId) return NextResponse.json({ paid: false, message: "Payment has not been confirmed by NardoPay yet. Your credits have not been added." });
 
     const { data: fulfilled, error: fulfillError } = await admin.rpc("brassay_fulfill_credit_order", {
-      p_checkout_session_id: sessionId,
+      p_checkout_session_id: checkoutSessionId,
       p_transaction_id: transactionId
     });
     if (fulfillError || fulfilled !== true) throw new Error("Payment was found, but the credit ledger could not be updated. Contact BRASSAY support before paying again.");
