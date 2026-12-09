@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         customer: { email: user.email },
         client_reference_id: order.id,
         metadata: { product: "brassay-ai-movie-maker", order_id: order.id, user_id: user.id },
-        success_url: `${origin}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${origin}/?payment=success&order_id=${order.id}`,
         cancel_url: `${origin}/?payment=cancelled`,
         expires_in_minutes: 1440
       }),
