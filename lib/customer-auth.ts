@@ -10,7 +10,7 @@ export function getAdminSupabase() {
 }
 
 export async function getCustomerFromRequest(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const admin = getAdminSupabase();
   if (!token || !admin) return { admin, user: null };
   const { data, error } = await admin.auth.getUser(token);
