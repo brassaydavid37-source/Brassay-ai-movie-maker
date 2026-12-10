@@ -66,3 +66,12 @@ BRASSAY may label a feature "AI video generation" only after:
 - the output is a playable video file, not a canvas animation or prompt;
 - the output is stored privately and can be downloaded by its owning user;
 - logs show no call to a paid third-party generation API.
+
+## Implemented on the foundation branch
+
+- Added `lib/brassay-auth.ts` to validate Supabase access tokens against the Supabase Auth user endpoint on the server.
+- Updated `POST /api/generate` to reject missing or invalid sign-in tokens. This closes the previous gap where the browser sent a token but the route did not verify it.
+- Added authenticated `GET /api/engine/status`. It reads `BRASSAY_ENGINE_URL` and `BRASSAY_ENGINE_TOKEN` only on the server, calls the worker's `GET /health` endpoint, and returns a sanitized online/offline result. The worker health response contract is JSON with `status: "ok"` (or `"healthy"`), and optional string fields `model` and `version`.
+- The status route does not submit generation jobs, spend credits, or expose worker credentials. Job submission remains disabled until project ownership, durable queueing, quota/credit accounting, and private output storage are implemented.
+
+These changes are on `self-hosted-engine-foundation` only. They are not production until reviewed, merged, and deployed.
