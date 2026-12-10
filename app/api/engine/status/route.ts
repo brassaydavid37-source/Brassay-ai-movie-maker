@@ -44,6 +44,7 @@ export async function GET(request: Request) {
       method: "GET",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(5000)
     });
 
