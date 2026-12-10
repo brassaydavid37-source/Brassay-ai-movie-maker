@@ -11,48 +11,95 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ["#241b43", "#7955a5"], ["#351b16", "#c16b39"], ["#071c2a", "#3b7180"]
   ];
   const [top, bottom] = palettes[index % palettes.length];
+  const camera = Math.sin(progress * Math.PI * 2) * 24;
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.translate(camera, 0);
   const bg = ctx.createLinearGradient(0, 0, w, h);
   bg.addColorStop(0, top); bg.addColorStop(1, bottom);
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = bg; ctx.fillRect(-40, 0, w + 80, h);
 
-  // Moving atmospheric lights and a cinematic horizon.
-  const drift = progress * w * 0.35;
-  for (let i = 0; i < 7; i++) {
-    const x = ((i * 231 + drift) % (w + 180)) - 90;
-    const y = 100 + (i % 3) * 115;
-    const glow = ctx.createRadialGradient(x, y, 2, x, y, 125);
-    glow.addColorStop(0, "rgba(255,220,170,0.22)");
-    glow.addColorStop(1, "rgba(255,220,170,0)");
-    ctx.fillStyle = glow; ctx.fillRect(x - 130, y - 130, 260, 260);
+  // Moon/sun and drifting atmospheric lights.
+  const orbX = w * (index % 2 ? .78 : .2);
+  const orb = ctx.createRadialGradient(orbX, 180, 12, orbX, 180, 170);
+  orb.addColorStop(0, "rgba(255,225,174,0.8)");
+  orb.addColorStop(1, "rgba(255,225,174,0)");
+  ctx.fillStyle = orb; ctx.fillRect(orbX - 180, 0, 360, 360);
+  ctx.fillStyle = "rgba(255,235,200,0.88)";
+  ctx.beginPath(); ctx.arc(orbX, 180, 34, 0, Math.PI * 2); ctx.fill();
+
+  for (let i = 0; i < 36; i++) {
+    const x = (i * 137 + progress * 85) % (w + 100);
+    const y = 35 + ((i * 71) % 330);
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.fillRect(x, y, i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 3 : 2);
   }
-  ctx.fillStyle = "rgba(4,8,18,0.42)";
-  ctx.beginPath(); ctx.moveTo(0, h * .72);
-  for (let x = 0; x <= w; x += 80) ctx.lineTo(x, h * (.62 + .08 * Math.sin(x * .012 + index)));
-  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
 
-  // A simple animated hero silhouette gives each scene visible motion.
-  const heroX = w * (.48 + Math.sin(progress * Math.PI * 2) * .035);
-  const heroY = h * .69 + Math.sin(progress * Math.PI * 2) * 8;
-  ctx.fillStyle = "rgba(5,8,16,0.95)";
-  ctx.beginPath(); ctx.arc(heroX, heroY - 128, 31, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(heroX - 32, heroY - 94); ctx.lineTo(heroX + 34, heroY - 94);
-  ctx.lineTo(heroX + 48, heroY + 12); ctx.lineTo(heroX - 47, heroY + 12); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(heroX - 24, heroY - 80); ctx.lineTo(heroX - 94, heroY + 4); ctx.lineTo(heroX - 77, heroY + 13); ctx.lineTo(heroX - 8, heroY - 45); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(heroX + 24, heroY - 80); ctx.lineTo(heroX + 93, heroY - 4); ctx.lineTo(heroX + 78, heroY + 9); ctx.lineTo(heroX + 8, heroY - 43); ctx.fill();
-  ctx.fillRect(heroX - 34, heroY + 4, 26, 88); ctx.fillRect(heroX + 8, heroY + 4, 26, 88);
+  // Layered skyline gives the scene depth and parallax.
+  for (let layer = 0; layer < 3; layer++) {
+    const baseY = h * (.66 + layer * .075);
+    for (let i = 0; i < 12; i++) {
+      const bw = 75 + ((i * 31 + layer * 17) % 65);
+      const bh = 90 + ((i * 53 + layer * 29) % 210);
+      const x = i * 135 - 60 - progress * (layer + 1) * 34;
+      ctx.fillStyle = layer === 0 ? "rgba(5,10,24,0.42)" : "rgba(3,7,18,0.72)";
+      ctx.fillRect(x, baseY - bh, bw, bh + 170);
+      ctx.fillStyle = "rgba(255,211,137,0.35)";
+      for (let wx = x + 13; wx < x + bw - 8; wx += 22) {
+        for (let wy = baseY - bh + 18; wy < baseY - 12; wy += 28) {
+          if (Math.floor(wx + wy + i) % 3 !== 0) ctx.fillRect(wx, wy, 7, 11);
+        }
+      }
+    }
+  }
 
-  // Cinematic title and scene captions.
-  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(58, 48, w - 116, 132);
-  ctx.fillStyle = "#f7e9c8"; ctx.font = "bold 19px Arial"; ctx.fillText("BRASSAY STUDIOS  •  ORIGINAL MOTION PICTURE", 86, 86);
+  // Ground plane with animated perspective streaks.
+  ctx.fillStyle = "rgba(2,6,16,0.86)";
+  ctx.beginPath(); ctx.moveTo(0, h * .76);
+  ctx.lineTo(w, h * .76); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+  ctx.strokeStyle = "rgba(180,210,255,0.18)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 10; i++) {
+    const x = ((i * 170 + progress * 230) % (w + 200)) - 100;
+    ctx.beginPath(); ctx.moveTo(w / 2, h * .76); ctx.lineTo(x, h); ctx.stroke();
+  }
+
+  // Animated original hero silhouette with a simple walking cycle.
+  const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * 22;
+  const step = Math.sin(progress * Math.PI * 4) * 19;
+  const heroY = h * .76;
+  ctx.save();
+  ctx.translate(heroX, heroY);
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
+  ctx.beginPath(); ctx.ellipse(0, 8, 86, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#080b16";
+  ctx.beginPath(); ctx.arc(0, -150, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-35, -116, 70, 112);
+  ctx.fillStyle = index % 2 ? "#9e443d" : "#294c78";
+  ctx.beginPath(); ctx.moveTo(-35, -108); ctx.lineTo(0, -120); ctx.lineTo(35, -108); ctx.lineTo(28, -35); ctx.lineTo(-28, -35); ctx.fill();
+  ctx.strokeStyle = "#080b16"; ctx.lineWidth = 22; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-25, -103); ctx.lineTo(-48, -55 + step); ctx.lineTo(-65, -22 - step); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(25, -103); ctx.lineTo(48, -55 - step); ctx.lineTo(65, -22 + step); ctx.stroke();
+  ctx.lineWidth = 25;
+  ctx.beginPath(); ctx.moveTo(-18, -38); ctx.lineTo(-22 + step, 5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(18, -38); ctx.lineTo(22 - step, 5); ctx.stroke();
+  ctx.restore();
+
+  // Scene title card and readable captions.
+  ctx.fillStyle = "rgba(0,0,0,0.48)"; ctx.fillRect(48, 42, w - 96, 145);
+  ctx.fillStyle = "#f7e9c8"; ctx.font = "bold 19px Arial";
+  ctx.fillText("BRASSAY STUDIOS  •  ORIGINAL MOTION PICTURE", 78, 80);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 42px Arial";
-  const heading = (scene.title || `Scene ${index + 1}`).slice(0, 48);
-  ctx.fillText(heading, 86, 139);
-  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "22px Arial";
-  const line = (scene.description || title).replace(/\s+/g, " ");
-  ctx.fillText(line.slice(0, 90), 86, h - 64);
-  ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = "16px Arial";
-  ctx.fillText(`CHAPTER 0${index + 1}   •   ${String(Math.floor(progress * 100)).padStart(2, "0")}%`, 86, h - 28);
+  ctx.fillText((scene.title || `Scene ${index + 1}`).slice(0, 45), 78, 133);
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "21px Arial";
+  const line = (scene.description || title).replace(/\\s+/g, " ");
+  ctx.fillText(line.slice(0, 94), 78, h - 64);
+  ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = "16px Arial";
+  ctx.fillText(`SCENE 0${index + 1}   •   ${String(Math.floor(progress * 100)).padStart(2, "0")}%`, 78, h - 28);
+
+  // Gentle fade between scene boundaries.
+  const fade = Math.min(1, progress * 7, (1 - progress) * 7);
+  if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(-camera, 0, w, h); }
+  ctx.restore();
 }
 
 export default function InstantMovieMaker({ title, idea, genre, style, scenes }: Props) {
@@ -87,9 +134,9 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       link.href = url; link.download = "brassay-first-cut.webm"; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
-      setBusy(false); setStatus("Your first-cut movie video has been created and downloaded. It is a 30-second animated motion-picture draft.");
+      setBusy(false); setStatus("Your animated first-cut video has been created and downloaded. This is a locally rendered 2D animatic, not photorealistic AI footage.");
     };
-    setBusy(true); setError(""); setStatus("Rendering your movie locally on this phone. Keep this page open.");
+    setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
     recorder.start(500);
     const start = performance.now();
     const total = usableScenes.length * sceneDuration;
@@ -105,13 +152,13 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   }
 
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
-    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO AI API</p>
+    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO PAID AI API</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY renders an animated 30-second first cut directly in your browser and saves it as a video file. No RunPod, OpenAI, paid generation API or cloud GPU is used. This first version is a motion-graphic animatic, not photorealistic AI-generated footage.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">The built-in renderer creates a short animated scene sequence directly in your browser. It includes a moving character, layered environments, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This version is a 2D motion-graphic animatic, not photorealistic AI-generated footage.</p>
     <canvas ref={canvasRef} width={1280} height={720} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 1280 × 720 WebM • approximately 30 seconds for six scenes • rendering uses your phone's browser and may take time.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: 1280 × 720 WebM • about 30 seconds for six scenes • rendering uses your phone browser and may take time.</p>
   </section>;
 }
