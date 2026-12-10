@@ -119,11 +119,11 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     if (!ctx) { setError("This phone could not start the movie renderer."); return; }
     const usableScenes = scenes.length ? scenes : [{ title: "The Beginning", description: idea }];
     const sceneDuration = 5000;
-    const fps = 24;
+    const fps = 20;
     const stream = canvas.captureStream(fps);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) { stream.getTracks().forEach(track => track.stop()); setError("WebM recording is not supported by this browser."); return; }
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_000_000 });
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_800_000 });
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => { setError("Movie recording failed. Try again with fewer scenes."); setBusy(false); stream.getTracks().forEach(track => track.stop()); };
@@ -155,10 +155,10 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO PAID AI API</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
     <p className="mt-2 text-sm leading-6 text-slate-300">The built-in renderer creates a short animated scene sequence directly in your browser. It includes a moving character, layered environments, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This version is a 2D motion-graphic animatic, not photorealistic AI-generated footage.</p>
-    <canvas ref={canvasRef} width={1280} height={720} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
+    <canvas ref={canvasRef} width={960} height={540} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 1280 × 720 WebM • about 30 seconds for six scenes • rendering uses your phone browser and may take time.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • about 30 seconds for six scenes • rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
   </section>;
 }
