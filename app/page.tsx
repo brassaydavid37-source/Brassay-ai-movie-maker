@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
@@ -30,7 +30,7 @@ export default function Home() {
   const [engineOnline, setEngineOnline] = useState(false);
   const [engineChecking, setEngineChecking] = useState(false);
 
-  async function refreshEngineStatus() {
+  const refreshEngineStatus = useCallback(async () => {
     if (!supabase) { setEngineStatus("Supabase sign-in is not configured."); return; }
     setEngineChecking(true);
     try {
@@ -54,9 +54,9 @@ export default function Home() {
     } finally {
       setEngineChecking(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void refreshEngineStatus(); }, []);
+  useEffect(() => { void refreshEngineStatus(); }, [refreshEngineStatus]);
 
   async function generate() {
     if (!idea.trim()) { setError("Please enter your movie idea first."); return; }
