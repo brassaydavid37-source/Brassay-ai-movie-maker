@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
+import { supabase } from "@/lib/supabase-browser";
 
 type Scene = { title?: string; description?: string; prompt?: string };
 type Plan = { title?: string; logline?: string; synopsis?: string; scenes?: Scene[]; notice?: string };
@@ -24,9 +25,15 @@ export default function IndependentEnginePage() {
     setError("");
     setPlan(null);
     try {
+      if (!supabase) throw new Error("Studio sign-in is not configured. Please contact the studio owner.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Please sign in through Studio owner access before creating a plan.");
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.access_token,
+        },
         body: JSON.stringify({ idea, style, genre, duration, mode: "movie" }),
       });
       const data = await response.json();
