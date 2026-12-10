@@ -58,12 +58,12 @@ export async function GET(request: Request) {
 
     const health: unknown = await response.json();
     const data = health && typeof health === "object" ? health as Record<string, unknown> : {};
-    const healthy = data.status === "ok" || data.status === "healthy";
+    const healthy = (data.status === "ok" || data.status === "healthy") && data.generation_ready === true;
     if (!healthy) {
       return NextResponse.json({
         configured: true,
         online: false,
-        message: "The worker responded, but did not report a healthy status."
+        message: "The worker is reachable, but its local video model is not ready yet."
       });
     }
 
