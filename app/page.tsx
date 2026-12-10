@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
@@ -26,6 +26,37 @@ export default function Home() {
   const [paymentError, setPaymentError] = useState("");
   const projectInputRef = useRef<HTMLInputElement>(null);
   const [projectMessage, setProjectMessage] = useState("");
+  const [engineStatus, setEngineStatus] = useState("Sign in to check the private BRASSAY engine.");
+  const [engineOnline, setEngineOnline] = useState(false);
+  const [engineChecking, setEngineChecking] = useState(false);
+
+  async function refreshEngineStatus() {
+    if (!supabase) { setEngineStatus("Supabase sign-in is not configured."); return; }
+    setEngineChecking(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setEngineOnline(false);
+        setEngineStatus("Sign in through Studio owner access to check the engine.");
+        return;
+      }
+      const response = await fetch("/api/engine/status", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      setEngineOnline(Boolean(response.ok && data.online));
+      setEngineStatus(data.message || "Could not check the BRASSAY engine.");
+      if (data.online && data.model) setEngineStatus(`Online — ${data.model}${data.version ? ` (${data.version})` : ""}`);
+    } catch {
+      setEngineOnline(false);
+      setEngineStatus("Could not check the BRASSAY engine.");
+    } finally {
+      setEngineChecking(false);
+    }
+  }
+
+  useEffect(() => { void refreshEngineStatus(); }, []);
 
   async function generate() {
     if (!idea.trim()) { setError("Please enter your movie idea first."); return; }
@@ -113,6 +144,14 @@ export default function Home() {
           <h1 className="text-3xl font-black sm:text-5xl">BRASSAY AI MOVIE MAKER</h1>
           <p className="mt-3 text-slate-400">BRASSAY-built planning and a no-paid-third-party-API production workspace.</p>
           <a href="/owner" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Studio owner sign-in</a>
+          <div className="mx-auto mt-5 max-w-xl rounded-xl border border-slate-700 bg-slate-900 p-4 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-bold">BRASSAY private AI engine</p>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${engineOnline ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-200"}`}>{engineOnline ? "ONLINE" : "NOT CONNECTED"}</span>
+            </div>
+            <p className="mt-2 text-sm text-slate-400">{engineStatus}</p>
+            <button onClick={refreshEngineStatus} disabled={engineChecking} className="mt-3 rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-50">{engineChecking ? "Checking..." : "Check engine connection"}</button>
+          </div>
         </header>
         <section className="mb-6 rounded-2xl border border-cyan-800 bg-slate-900 p-5">
           <h2 className="text-xl font-bold text-cyan-300">Portable BRASSAY Projects</h2>
