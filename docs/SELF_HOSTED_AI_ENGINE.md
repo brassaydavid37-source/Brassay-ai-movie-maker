@@ -81,3 +81,11 @@ These changes are on `self-hosted-engine-foundation` only. They are not producti
 - Updated `/engine` so its story-planner request retrieves the current Supabase session and sends the access token required by the authenticated `/api/generate` route.
 - Disabled the previous hosted Groq chat request. In independent mode, `/api/chat` now returns a clear not-installed response and makes no third-party AI request.
 - The video and voice endpoints remain intentionally disabled until BRASSAY-controlled local inference workers exist. This prevents the interface from implying that real AI video or voice generation is available.
+
+## Private worker scaffold added
+
+- Added `engine-worker/` with a Dockerfile, pinned FastAPI/Uvicorn dependencies, bearer-token authentication, and a documented worker API contract.
+- Added a health response that distinguishes a running service from a model that is actually ready to generate.
+- The worker's job submission route intentionally returns HTTP 503 until a local model adapter and private output storage are installed. It does not create fake jobs or consume credits.
+- Updated the app health check so a reachable worker is not labelled generation-ready unless it explicitly reports `generation_ready: true`.
+- This scaffold still needs deployment on BRASSAY-controlled hardware, a commercially licensed model, durable job orchestration, private storage, and atomic customer credit accounting.
