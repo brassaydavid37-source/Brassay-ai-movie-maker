@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { verifyBrassayUser } from "@/lib/brassay-auth";
+
+export const runtime = "nodejs";
 
 type Scene = { title: string; description: string; prompt: string };
 type Character = { name: string; description: string; prompt: string };
@@ -39,6 +42,11 @@ function makeScenes(idea: string, styleName: string, genre: string): Scene[] {
 }
 
 export async function POST(request: Request) {
+  const user = await verifyBrassayUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in before using the BRASSAY story planner." }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const idea = clean(body.idea || body.prompt, "", 1200);
