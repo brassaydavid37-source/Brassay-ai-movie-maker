@@ -75,3 +75,9 @@ BRASSAY may label a feature "AI video generation" only after:
 - The status route does not submit generation jobs, spend credits, or expose worker credentials. Job submission remains disabled until project ownership, durable queueing, quota/credit accounting, and private output storage are implemented.
 
 These changes are on `self-hosted-engine-foundation` only. They are not production until reviewed, merged, and deployed.
+
+## Follow-up hardening on the foundation branch
+
+- Updated `/engine` so its story-planner request retrieves the current Supabase session and sends the access token required by the authenticated `/api/generate` route.
+- Disabled the previous hosted Groq chat request. In independent mode, `/api/chat` now returns a clear not-installed response and makes no third-party AI request.
+- The video and voice endpoints remain intentionally disabled until BRASSAY-controlled local inference workers exist. This prevents the interface from implying that real AI video or voice generation is available.
