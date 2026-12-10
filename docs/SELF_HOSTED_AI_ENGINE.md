@@ -89,3 +89,10 @@ These changes are on `self-hosted-engine-foundation` only. They are not producti
 - The worker's job submission route intentionally returns HTTP 503 until a local model adapter and private output storage are installed. It does not create fake jobs or consume credits.
 - Updated the app health check so a reachable worker is not labelled generation-ready unless it explicitly reports `generation_ready: true`.
 - This scaffold still needs deployment on BRASSAY-controlled hardware, a commercially licensed model, durable job orchestration, private storage, and atomic customer credit accounting.
+
+## Security hardening follow-up (2026-12-10)
+
+- Added Supabase access-token verification to the video-generation and voice-generation POST routes, matching the existing story-planner authentication boundary.
+- Unauthenticated requests now receive HTTP 401. Authenticated requests receive an explicit HTTP 503 until the corresponding BRASSAY-controlled local model is installed.
+- The video response confirms that no job was queued and no credits were used. Neither route calls a hosted generation provider.
+- These route changes are on `production-hardening-2026-12-10`; they have not been merged or deployed to production.
