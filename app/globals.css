@@ -12,3 +12,7 @@ main>div>section{width:100%;margin-left:auto;margin-right:auto}
 main textarea,main select{display:block;width:100%;max-width:100%;box-sizing:border-box}
 main button{box-sizing:border-box}
 @media(max-width:520px){main{padding:28px 16px}}
+
+
+/* Android-first layout safeguards */
+html,body{width:100%;max-width:100%;overflow-x:hidden}body{-webkit-text-size-adjust:100%;text-size-adjust:100%}main,main>div,main section,main header{min-width:0}button,select,textarea,input{touch-action:manipulation}button{min-height:44px}canvas,video{max-width:100%;height:auto}@media(max-width:600px){main{padding-left:12px;padding-right:12px;padding-top:20px;padding-bottom:24px}main>div{max-width:100%}main h1{overflow-wrap:anywhere;font-size:clamp(1.65rem,7vw,2.4rem);line-height:1.15}main section{border-radius:14px}main textarea{font-size:16px}main select{min-height:46px;font-size:16px}main button{min-height:48px;white-space:normal;line-height:1.3}main canvas{width:100%;aspect-ratio:16/9;object-fit:contain}}
