@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { planBrassayShots } from "@/app/lib/brassay-video-engine";
 
 type Scene = { title?: string; description?: string; prompt?: string };
 type Props = { title: string; idea: string; genre: string; style: string; scenes: Scene[] };
@@ -163,6 +164,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const shotPlan = useMemo(() => planBrassayShots({ prompt: idea, scenes }), [idea, scenes]);
 
   async function renderMovie() {
     const canvas = canvasRef.current;
@@ -208,9 +210,20 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   }
 
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
-    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO PAID AI API</p>
+    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY VIDEO ENGINE V1 • LOCAL RENDERING</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Local Renderer v3 selects city, forest, desert, mountain, ocean or futuristic environments from each scene description. It also maps scene wording to walking, running, fighting or flying character motion, with anime styling, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This is an original 2D animatic renderer, not a trained photorealistic video-generation model.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Video Engine v1 turns your prompt and storyboard into shot instructions, then renders an original procedural 2D animatic locally. It does not yet generate photorealistic AI footage or trained character animation. No paid AI API or cloud GPU is used.</p>
+    <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950 p-4">
+      <h3 className="font-bold text-emerald-200">BRASSAY shot plan • {shotPlan.length} shots</h3>
+      <p className="mt-1 text-xs text-slate-400">Automatically planned from your movie prompt and storyboard.</p>
+      <ol className="mt-3 space-y-2">
+        {shotPlan.map(shot => <li key={shot.index} className="rounded-lg bg-slate-900 p-3 text-sm">
+          <div className="font-semibold text-white">{String(shot.index).padStart(2, "0")}. {shot.title}</div>
+          <div className="mt-1 text-xs text-slate-300">{shot.environment} • {shot.action} • {shot.camera} • {shot.mood} • {shot.durationSeconds}s</div>
+          <p className="mt-1 text-xs text-slate-400">{shot.description}</p>
+        </li>)}
+      </ol>
+    </div>
     <canvas ref={canvasRef} width={960} height={540} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
