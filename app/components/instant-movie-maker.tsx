@@ -12,7 +12,15 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ];
   const [top, bottom] = palettes[index % palettes.length];
   const anime = style === "anime";
-  const environment = index % 5;
+  const sceneText = `${scene.title || ""} ${scene.description || ""} ${scene.prompt || ""}`.toLowerCase();
+  const environment = /ocean|sea|ship|island|underwater|beach|coast/.test(sceneText) ? 5
+    : /space|robot|cyber|future|futuristic|technology|machine/.test(sceneText) ? 4
+    : /mountain|snow|ice|peak|cliff/.test(sceneText) ? 3
+    : /desert|sand|dune|dry land/.test(sceneText) ? 2
+    : /forest|jungle|woods|tree|wild/.test(sceneText) ? 1 : index % 5;
+  const action = /fly|flying|soar|airborne/.test(sceneText) ? "fly"
+    : /fight|battle|punch|combat|attack|warrior/.test(sceneText) ? "fight"
+    : /run|running|chase|sprint|escape/.test(sceneText) ? "run" : "walk";
   const camera = Math.sin(progress * Math.PI * 2) * 24;
   ctx.save();
   ctx.clearRect(0, 0, w, h);
@@ -69,12 +77,23 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
       ctx.beginPath(); ctx.moveTo(x,h*.78); ctx.lineTo(x+90,h*.22+(i%3)*25); ctx.lineTo(x+180,h*.78); ctx.fill();
       ctx.fillStyle = "#dce8e7"; ctx.beginPath(); ctx.moveTo(x+65,h*.38+(i%3)*25); ctx.lineTo(x+90,h*.22+(i%3)*25); ctx.lineTo(x+116,h*.39+(i%3)*25); ctx.fill();
     }
-  } else {
+  } else if (environment === 4) {
     for (let i = 0; i < 10; i++) {
       const x = i * 150 - 30 - progress * 48;
       ctx.fillStyle = "#14243b"; ctx.fillRect(x,h*.35,95,h*.42);
       ctx.strokeStyle = "#62d6d0"; ctx.lineWidth = 3; ctx.strokeRect(x+12,h*.4,70,h*.3);
       ctx.fillStyle = "rgba(80,220,230,.35)"; ctx.fillRect(x+16,h*.44,62,h*.22);
+    }
+  } else {
+    ctx.fillStyle = "#123b58"; ctx.fillRect(0,h*.58,w,h*.42);
+    for (let i=0;i<8;i++) {
+      const y=h*.64+i*24;
+      ctx.strokeStyle = "rgba(150,225,255,.45)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(0,y+Math.sin(progress*6+i)*8); ctx.quadraticCurveTo(w*.5,y-16,w,y+Math.cos(progress*6+i)*8); ctx.stroke();
+    }
+    for (let i=0;i<5;i++) {
+      const x=i*230-60-progress*65;
+      ctx.fillStyle="#102d40"; ctx.beginPath(); ctx.moveTo(x,h*.62); ctx.lineTo(x+65,h*.39); ctx.lineTo(x+130,h*.62); ctx.fill();
     }
   }
   if (anime) {
@@ -93,9 +112,10 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   }
 
   // Animated original hero silhouette with a simple walking cycle.
-  const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * 22;
-  const step = Math.sin(progress * Math.PI * 4) * 19;
-  const heroY = h * .76;
+  const stride = action === "run" ? 34 : action === "fight" ? 25 : 19;
+  const step = Math.sin(progress * Math.PI * (action === "run" ? 6 : 4)) * stride;
+  const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * (action === "run" ? 42 : 22);
+  const heroY = h * .76 + (action === "fly" ? -65 - Math.sin(progress * Math.PI * 2) * 22 : 0);
   ctx.save();
   ctx.translate(heroX, heroY);
   ctx.fillStyle = "rgba(0,0,0,0.38)";
@@ -107,11 +127,17 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.fillStyle = anime ? (index % 2 ? "#d95d75" : "#397fc5") : (index % 2 ? "#9e443d" : "#294c78");
   ctx.beginPath(); ctx.moveTo(-35, -108); ctx.lineTo(0, -120); ctx.lineTo(35, -108); ctx.lineTo(28, -35); ctx.lineTo(-28, -35); ctx.fill();
   ctx.strokeStyle = "#080b16"; ctx.lineWidth = 22; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-25, -103); ctx.lineTo(-48, -55 + step); ctx.lineTo(-65, -22 - step); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(25, -103); ctx.lineTo(48, -55 - step); ctx.lineTo(65, -22 + step); ctx.stroke();
+  const armLift = action === "fly" ? -58 : action === "fight" ? -42 : -22;
+  ctx.beginPath(); ctx.moveTo(-25, -103); ctx.lineTo(-48, armLift + step); ctx.lineTo(-65, action === "fight" ? -82 : -22 - step); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(25, -103); ctx.lineTo(48, armLift - step); ctx.lineTo(65, action === "fight" ? -82 : -22 + step); ctx.stroke();
   ctx.lineWidth = 25;
-  ctx.beginPath(); ctx.moveTo(-18, -38); ctx.lineTo(-22 + step, 5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(18, -38); ctx.lineTo(22 - step, 5); ctx.stroke();
+  if (action !== "fly") {
+    ctx.beginPath(); ctx.moveTo(-18, -38); ctx.lineTo(-22 + step, 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18, -38); ctx.lineTo(22 - step, 5); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-18,-38); ctx.lineTo(-48,8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18,-38); ctx.lineTo(48,8); ctx.stroke();
+  }
   ctx.restore();
 
   // Scene title card and readable captions.
@@ -184,11 +210,11 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
     <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO PAID AI API</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Local Renderer v2 creates an animated scene sequence directly in your browser. It now varies city, forest, desert, mountain and futuristic environments, with style-aware character artwork, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This is an original 2D animatic renderer, not a trained photorealistic video-generation model.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Local Renderer v3 selects city, forest, desert, mountain, ocean or futuristic environments from each scene description. It also maps scene wording to walking, running, fighting or flying character motion, with anime styling, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This is an original 2D animatic renderer, not a trained photorealistic video-generation model.</p>
     <canvas ref={canvasRef} width={960} height={540} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • about 30 seconds for six scenes • rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • five seconds per scene • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
   </section>;
 }
