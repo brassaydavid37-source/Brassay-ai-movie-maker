@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const ownerEmail = process.env.BRASSAY_OWNER_EMAIL?.trim().toLowerCase();
   const token = request.headers
     .get("authorization")
-    ?.replace(/^Bearer\\s+/i, "")
+    ?.replace(/^Bearer\s+/i, "")
     .trim();
 
   if (!supabaseUrl || !supabaseKey || !ownerEmail) {
