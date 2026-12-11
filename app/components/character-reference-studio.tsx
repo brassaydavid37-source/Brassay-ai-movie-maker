@@ -82,11 +82,11 @@ export default function CharacterReferenceStudio() {
         <path d="M125 390 Q195 330 270 390 L315 470 L80 470Z" fill="#23365c" stroke={accent} strokeWidth="3"/>
         <text x="197" y="490" textAnchor="middle" fill="white" fontSize="12">VECTOR CONCEPT ONLY</text>
         <text x="395" y="165" fill={accent} fontSize="18" fontWeight="bold">APPEARANCE</text>
-        <foreignObject x="395" y="180" width="455" height="100"><div xmlns="http://www.w3.org/1999/xhtml" style={{color:"white",font:"20px Arial",lineHeight:1.4}}>{appearance}</div></foreignObject>
+        <foreignObject x="395" y="180" width="455" height="100"><div style={{color:"white",font:"20px Arial",lineHeight:1.4}}>{appearance}</div></foreignObject>
         <text x="395" y="320" fill={accent} fontSize="18" fontWeight="bold">WARDROBE</text>
-        <foreignObject x="395" y="335" width="455" height="70"><div xmlns="http://www.w3.org/1999/xhtml" style={{color:"white",font:"20px Arial"}}>{wardrobe}</div></foreignObject>
+        <foreignObject x="395" y="335" width="455" height="70"><div style={{color:"white",font:"20px Arial"}}>{wardrobe}</div></foreignObject>
         <text x="395" y="440" fill={accent} fontSize="18" fontWeight="bold">PERSONALITY</text>
-        <foreignObject x="395" y="455" width="455" height="65"><div xmlns="http://www.w3.org/1999/xhtml" style={{color:"white",font:"18px Arial"}}>{personality}</div></foreignObject>
+        <foreignObject x="395" y="455" width="455" height="65"><div style={{color:"white",font:"18px Arial"}}>{personality}</div></foreignObject>
       </svg>
     </div>
     <div className="flex flex-wrap gap-3">
