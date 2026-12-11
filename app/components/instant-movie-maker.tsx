@@ -175,8 +175,9 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     }
     const ctx = canvas.getContext("2d");
     if (!ctx) { setError("This phone could not start the movie renderer."); return; }
-    const usableScenes = scenes.length ? scenes : [{ title: "The Beginning", description: idea }];
-    const sceneDuration = 5000;
+    const usableShots = shotPlan.length ? shotPlan : planBrassayShots({ prompt: idea });
+    const shotDurations = usableShots.map(shot => shot.durationSeconds * 1000);
+    const total = shotDurations.reduce((sum, duration) => sum + duration, 0);
     const fps = 20;
     const stream = canvas.captureStream(fps);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
@@ -197,12 +198,18 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
     recorder.start(500);
     const start = performance.now();
-    const total = usableScenes.length * sceneDuration;
     const frame = (now: number) => {
       const elapsed = now - start;
-      const sceneIndex = Math.min(Math.floor(elapsed / sceneDuration), usableScenes.length - 1);
-      const progress = (elapsed % sceneDuration) / sceneDuration;
-      drawMovieFrame(ctx, canvas.width, canvas.height, usableScenes[sceneIndex], sceneIndex, progress, title, style);
+      let sceneIndex = 0;
+      let sceneStart = 0;
+      while (sceneIndex < shotDurations.length - 1 && elapsed >= sceneStart + shotDurations[sceneIndex]) {
+        sceneStart += shotDurations[sceneIndex];
+        sceneIndex++;
+      }
+      const shot = usableShots[sceneIndex];
+      const progress = Math.min(1, Math.max(0, (elapsed - sceneStart) / shotDurations[sceneIndex]));
+      const shotScene = { title: shot.title, description: `${shot.description} ${shot.environment} ${shot.action} ${shot.camera} ${shot.mood}` };
+      drawMovieFrame(ctx, canvas.width, canvas.height, shotScene, sceneIndex, progress, title, style);
       if (elapsed >= total) { recorder.stop(); return; }
       requestAnimationFrame(frame);
     };
@@ -228,6 +235,6 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • five seconds per scene • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • shot durations follow the BRASSAY shot plan • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
   </section>;
 }
