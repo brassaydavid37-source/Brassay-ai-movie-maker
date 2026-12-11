@@ -6,13 +6,13 @@ export default function CharacterReferenceStudio() {
   const [name, setName] = useState("Astra");
   const [appearance, setAppearance] = useState("A brave young guardian with expressive eyes and an athletic build");
   const [wardrobe, setWardrobe] = useState("Midnight-blue protective coat with silver trim");
-  const [style, setStyle] = useState("cinematic-realism");
+  const [style, setStyle] = useState("hollywood");
   const [personality, setPersonality] = useState("Calm, determined and compassionate");
   const [message, setMessage] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
   const prompt = [
     "Original film character reference sheet.",
-    "Visual style: " + (style === "japanese-anime" ? "professional Japanese 2D anime" : "cinematic photorealistic live-action"),
+    "Visual style: " + ({ hollywood: "Hollywood cinematic live-action realism", japanese: "Japanese anime film aesthetics", chinese: "Chinese cinema and animation aesthetics", african: "African cinema aesthetics with culturally grounded African characters, settings and costume design" }[style] || "Hollywood cinematic live-action realism"),
     "Character: " + name,
     "Appearance: " + appearance,
     "Wardrobe: " + wardrobe,
@@ -42,7 +42,7 @@ export default function CharacterReferenceStudio() {
     }
   }
 
-  const accent = style === "japanese-anime" ? "#f0abfc" : "#67e8f9";
+  const accent = style === "japanese" ? "#f0abfc" : style === "chinese" ? "#fbbf24" : style === "african" ? "#4ade80" : "#67e8f9";
   return <section className="space-y-5 rounded-2xl border border-cyan-800 bg-slate-900 p-5 sm:p-7">
     <div>
       <h2 className="text-xl font-bold text-cyan-200">BRASSAY Character Reference Studio</h2>
@@ -50,7 +50,7 @@ export default function CharacterReferenceStudio() {
     </div>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm font-semibold">Character name<input value={name} onChange={e => setName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
-      <label className="text-sm font-semibold">Visual style<select value={style} onChange={e => setStyle(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="cinematic-realism">Hollywood cinematic realism</option><option value="japanese-anime">Japanese anime</option></select></label>
+      <label className="text-sm font-semibold">Visual style<select value={style} onChange={e => setStyle(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="hollywood">Hollywood cinematic realism</option><option value="japanese">Japanese anime</option><option value="chinese">Chinese cinema and animation</option><option value="african">African cinema</option></select></label>
       <label className="text-sm font-semibold sm:col-span-2">Appearance<textarea value={appearance} onChange={e => setAppearance(e.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
       <label className="text-sm font-semibold sm:col-span-2">Wardrobe<textarea value={wardrobe} onChange={e => setWardrobe(e.target.value)} rows={2} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
       <label className="text-sm font-semibold sm:col-span-2">Personality<input value={personality} onChange={e => setPersonality(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
