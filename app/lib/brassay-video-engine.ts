@@ -28,7 +28,7 @@ export function planBrassayShots(input: {
   defaultDurationSeconds?: number;
 }): BrassayShot[] {
   const prompt = input.prompt.trim();
-  const scenes = input.scenes?.length
+  const scenes: Array<{ title?: string; description?: string; prompt?: string }> = input.scenes?.length
     ? input.scenes
     : prompt.split(/(?<=[.!?])\s+|\n+/).filter(Boolean).slice(0, 8).map((description, i) => ({
         title: ["Opening", "The Discovery", "The Journey", "The Conflict", "The Turning Point", "The Final Stand", "Aftermath", "Closing Image"][i] || `Shot ${i + 1}`,
