@@ -5,12 +5,14 @@ import { useRef, useState } from "react";
 type Scene = { title?: string; description?: string; prompt?: string };
 type Props = { title: string; idea: string; genre: string; style: string; scenes: Scene[] };
 
-function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, scene: Scene, index: number, progress: number, title: string) {
+function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, scene: Scene, index: number, progress: number, title: string, style: string) {
   const palettes = [
     ["#07152f", "#285078"], ["#31152d", "#a34b3f"], ["#102b35", "#397a70"],
     ["#241b43", "#7955a5"], ["#351b16", "#c16b39"], ["#071c2a", "#3b7180"]
   ];
   const [top, bottom] = palettes[index % palettes.length];
+  const anime = style === "anime";
+  const environment = index % 5;
   const camera = Math.sin(progress * Math.PI * 2) * 24;
   ctx.save();
   ctx.clearRect(0, 0, w, h);
@@ -35,22 +37,49 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ctx.fillRect(x, y, i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 3 : 2);
   }
 
-  // Layered skyline gives the scene depth and parallax.
-  for (let layer = 0; layer < 3; layer++) {
-    const baseY = h * (.66 + layer * .075);
-    for (let i = 0; i < 12; i++) {
-      const bw = 75 + ((i * 31 + layer * 17) % 65);
-      const bh = 90 + ((i * 53 + layer * 29) % 210);
-      const x = i * 135 - 60 - progress * (layer + 1) * 34;
-      ctx.fillStyle = layer === 0 ? "rgba(5,10,24,0.42)" : "rgba(3,7,18,0.72)";
-      ctx.fillRect(x, baseY - bh, bw, bh + 170);
-      ctx.fillStyle = "rgba(255,211,137,0.35)";
-      for (let wx = x + 13; wx < x + bw - 8; wx += 22) {
-        for (let wy = baseY - bh + 18; wy < baseY - 12; wy += 28) {
-          if (Math.floor(wx + wy + i) % 3 !== 0) ctx.fillRect(wx, wy, 7, 11);
-        }
+  // Five reusable environments create visual variety while staying fully local.
+  if (environment === 0) {
+    for (let layer = 0; layer < 3; layer++) {
+      const baseY = h * (.66 + layer * .075);
+      for (let i = 0; i < 12; i++) {
+        const bw = 75 + ((i * 31 + layer * 17) % 65);
+        const bh = 90 + ((i * 53 + layer * 29) % 210);
+        const x = i * 135 - 60 - progress * (layer + 1) * 34;
+        ctx.fillStyle = layer === 0 ? "rgba(5,10,24,0.42)" : "rgba(3,7,18,0.72)";
+        ctx.fillRect(x, baseY - bh, bw, bh + 170);
+        ctx.fillStyle = "rgba(255,211,137,0.35)";
+        for (let wx = x + 13; wx < x + bw - 8; wx += 22) for (let wy = baseY - bh + 18; wy < baseY - 12; wy += 28) if (Math.floor(wx + wy + i) % 3 !== 0) ctx.fillRect(wx, wy, 7, 11);
       }
     }
+  } else if (environment === 1) {
+    for (let i = 0; i < 13; i++) {
+      const x = i * 115 - 40 - progress * 35;
+      const y = h * .69 + (i % 3) * 15;
+      ctx.fillStyle = i % 2 ? "#102e29" : "#174238";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 55, y - 170 - (i % 4) * 22); ctx.lineTo(x + 110, y); ctx.fill();
+      ctx.fillStyle = "#071d1b"; ctx.fillRect(x + 48, y - 55, 14, 95);
+    }
+  } else if (environment === 2) {
+    ctx.fillStyle = "#9a6545"; ctx.beginPath(); ctx.moveTo(0,h*.72); ctx.quadraticCurveTo(w*.3,h*.43,w*.55,h*.72); ctx.quadraticCurveTo(w*.8,h*.55,w,h*.7); ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.fill();
+    ctx.fillStyle = "#593b35"; ctx.beginPath(); ctx.moveTo(0,h*.83); ctx.quadraticCurveTo(w*.4,h*.59,w*.72,h*.83); ctx.lineTo(w,h*.78); ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.fill();
+  } else if (environment === 3) {
+    for (let i = 0; i < 7; i++) {
+      const x = i * 180 - 40 - progress * 28;
+      ctx.fillStyle = i % 2 ? "#536d83" : "#344e6b";
+      ctx.beginPath(); ctx.moveTo(x,h*.78); ctx.lineTo(x+90,h*.22+(i%3)*25); ctx.lineTo(x+180,h*.78); ctx.fill();
+      ctx.fillStyle = "#dce8e7"; ctx.beginPath(); ctx.moveTo(x+65,h*.38+(i%3)*25); ctx.lineTo(x+90,h*.22+(i%3)*25); ctx.lineTo(x+116,h*.39+(i%3)*25); ctx.fill();
+    }
+  } else {
+    for (let i = 0; i < 10; i++) {
+      const x = i * 150 - 30 - progress * 48;
+      ctx.fillStyle = "#14243b"; ctx.fillRect(x,h*.35,95,h*.42);
+      ctx.strokeStyle = "#62d6d0"; ctx.lineWidth = 3; ctx.strokeRect(x+12,h*.4,70,h*.3);
+      ctx.fillStyle = "rgba(80,220,230,.35)"; ctx.fillRect(x+16,h*.44,62,h*.22);
+    }
+  }
+  if (anime) {
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
+    for (let i=0;i<7;i++) { const x=(i*173+progress*120)%(w+40); ctx.beginPath(); ctx.moveTo(x,30+i*8); ctx.lineTo(x-22,65+i*8); ctx.stroke(); }
   }
 
   // Ground plane with animated perspective streaks.
@@ -71,10 +100,11 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.translate(heroX, heroY);
   ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath(); ctx.ellipse(0, 8, 86, 17, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#080b16";
-  ctx.beginPath(); ctx.arc(0, -150, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = anime ? "#17172a" : "#080b16";
+  ctx.beginPath(); ctx.arc(0, -150, anime ? 34 : 30, 0, Math.PI * 2); ctx.fill();
+  if (anime) { ctx.fillStyle = "#f1c7a4"; ctx.beginPath(); ctx.ellipse(0,-149,23,28,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#25243a"; ctx.fillRect(-25,-174,50,13); ctx.fillStyle="#ffffff"; ctx.fillRect(-13,-153,7,5); ctx.fillRect(6,-153,7,5); }
   ctx.fillRect(-35, -116, 70, 112);
-  ctx.fillStyle = index % 2 ? "#9e443d" : "#294c78";
+  ctx.fillStyle = anime ? (index % 2 ? "#d95d75" : "#397fc5") : (index % 2 ? "#9e443d" : "#294c78");
   ctx.beginPath(); ctx.moveTo(-35, -108); ctx.lineTo(0, -120); ctx.lineTo(35, -108); ctx.lineTo(28, -35); ctx.lineTo(-28, -35); ctx.fill();
   ctx.strokeStyle = "#080b16"; ctx.lineWidth = 22; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(-25, -103); ctx.lineTo(-48, -55 + step); ctx.lineTo(-65, -22 - step); ctx.stroke();
@@ -85,7 +115,7 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.restore();
 
   // Scene title card and readable captions.
-  ctx.fillStyle = "rgba(0,0,0,0.48)"; ctx.fillRect(48, 42, w - 96, 145);
+  ctx.fillStyle = anime ? "rgba(12,18,42,0.68)" : "rgba(0,0,0,0.48)"; ctx.fillRect(48, 42, w - 96, 145);
   ctx.fillStyle = "#f7e9c8"; ctx.font = "bold 19px Arial";
   ctx.fillText("BRASSAY STUDIOS  •  ORIGINAL MOTION PICTURE", 78, 80);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 42px Arial";
@@ -144,7 +174,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       const elapsed = now - start;
       const sceneIndex = Math.min(Math.floor(elapsed / sceneDuration), usableScenes.length - 1);
       const progress = (elapsed % sceneDuration) / sceneDuration;
-      drawMovieFrame(ctx, canvas.width, canvas.height, usableScenes[sceneIndex], sceneIndex, progress, title);
+      drawMovieFrame(ctx, canvas.width, canvas.height, usableScenes[sceneIndex], sceneIndex, progress, title, style);
       if (elapsed >= total) { recorder.stop(); return; }
       requestAnimationFrame(frame);
     };
@@ -154,7 +184,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
     <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY LOCAL MOVIE ENGINE • NO PAID AI API</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">The built-in renderer creates a short animated scene sequence directly in your browser. It includes a moving character, layered environments, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This version is a 2D motion-graphic animatic, not photorealistic AI-generated footage.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Local Renderer v2 creates an animated scene sequence directly in your browser. It now varies city, forest, desert, mountain and futuristic environments, with style-aware character artwork, lighting, camera drift and scene fades. No RunPod, OpenAI, paid generation API or cloud GPU is used. This is an original 2D animatic renderer, not a trained photorealistic video-generation model.</p>
     <canvas ref={canvasRef} width={960} height={540} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
