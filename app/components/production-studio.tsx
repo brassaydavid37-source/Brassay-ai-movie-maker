@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { speakWithDeviceVoice } from "@/lib/brassay-production-engine";
+import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
 
 type Clip = { id: string; name: string; url: string; file: File };
 
