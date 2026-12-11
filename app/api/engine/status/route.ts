@@ -73,11 +73,12 @@ export async function GET(request: Request) {
         privateEngine: {
           mode: "BRASSAY local-first",
           storyPlanner: "available",
-          videoGeneration: "not_built",
+          localVideoRendering: "available",
+          videoGeneration: "AI model not built",
           voiceGeneration: "not_built",
           paidProviderCalls: false,
         },
-        message: "Studio owner identity verified. The private video and voice inference engines are still in development.",
+        message: "Studio owner identity verified. Local browser animatic rendering is available; BRASSAY neural video and voice inference models are still in development.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
