@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase-browser";
+import { speakWithDeviceVoice } from "@/lib/brassay-production-engine";
 
 type Clip = { id: string; name: string; url: string; file: File };
 
@@ -53,15 +53,53 @@ export default function ProductionStudio() {
   }
 
   async function createVoice() {
-    setBusy(false);
-    setError("No-paid-API mode: built-in BRASSAY voice synthesis is not ready yet. Import an audio file made on your device instead.");
+    if (!dialogue.trim()) return;
+    setError("");
+    const started = speakWithDeviceVoice(dialogue, { lang: "en-US" });
+    if (started) setStatus("Playing dialogue with your phone's installed speech voice. This is a device preview, not a BRASSAY neural voice or downloadable MP3.");
+    else setError("Speech preview is not supported by this browser. You can import an audio recording from your phone.");
   }
 
   async function generateVideo() {
-    setVideoBusy(false);
-    setError("No-paid-API mode: BRASSAY's own video engine is not ready yet. Copy your scene prompt and import a video file from your phone below.");
+    if (!videoPrompt.trim() || videoBusy) return;
+    setVideoBusy(true); setError("");
+    setStatus("Rendering a short BRASSAY local animated storyboard scene...");
+    try {
+      if (typeof MediaRecorder === "undefined") throw new Error("This browser does not support local video recording. Try Chrome on Android.");
+      const canvas = document.createElement("canvas"); canvas.width = 1280; canvas.height = 720;
+      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Could not start the browser graphics renderer.");
+      const stream = canvas.captureStream(24);
+      const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mime) throw new Error("This browser cannot record WebM video.");
+      const recorder = new MediaRecorder(stream, { mimeType: mime }); const chunks: BlobPart[] = [];
+      const finished = new Promise<Blob>((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error("The browser could not finish recording this scene."));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+      });
+      const title = videoPrompt.trim().slice(0, 110); const startedAt = performance.now(); const duration = 6000;
+      const draw = (now: number) => {
+        const p = Math.min(1, (now - startedAt) / duration); const w = canvas.width; const h = canvas.height;
+        const bg = ctx.createLinearGradient(0, 0, w, h); bg.addColorStop(0, "#071426"); bg.addColorStop(.55, "#31204d"); bg.addColorStop(1, "#080b18");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        const glow = ctx.createRadialGradient(w * (.25 + p * .5), h * .43, 10, w * (.25 + p * .5), h * .43, 300);
+        glow.addColorStop(0, "rgba(139,92,246,.42)"); glow.addColorStop(1, "rgba(139,92,246,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,.12)"; for (let i=0;i<70;i++) { ctx.beginPath(); ctx.arc((i*173+p*90)%w,(i*97)%h,(i%3)+1,0,Math.PI*2); ctx.fill(); }
+        ctx.textAlign = "center"; ctx.fillStyle = "#c4b5fd"; ctx.font = "700 22px Arial"; ctx.fillText("BRASSAY STUDIOS  •  LOCAL STORYBOARD ANIMATIC",w/2,115);
+        ctx.fillStyle = "#fff"; ctx.font = "800 42px Arial"; let line = ""; const lines: string[] = [];
+        for (const word of title.split(/\\s+/)) { const test = line ? line + " " + word : word; if (ctx.measureText(test).width > 980 && line) { lines.push(line); line = word; } else line = test; }
+        if (line) lines.push(line); lines.slice(0,3).forEach((value,index) => ctx.fillText(value,w/2,315+index*58));
+        ctx.fillStyle = "rgba(255,255,255,.72)"; ctx.font = "24px Arial"; ctx.fillText("Scene preview — locally rendered from your prompt",w/2,535);
+        ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(180,610,920,6); ctx.fillStyle = "#a78bfa"; ctx.fillRect(180,610,920*p,6);
+        if (p < 1) requestAnimationFrame(draw); else recorder.stop();
+      };
+      recorder.start(); requestAnimationFrame(draw); const blob = await finished;
+      if (!blob.size) throw new Error("The browser produced an empty video file.");
+      const url = URL.createObjectURL(blob); setGeneratedVideoUrl(url);
+      setStatus("Your 6-second local storyboard animatic is ready. Add it to the timeline. This is graphic animation, not neural AI footage.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Local scene rendering failed."); }
+    finally { setVideoBusy(false); }
   }
-
   async function exportMovie() {
     if (!clips.length || exporting) return;
     const video = document.createElement("video");
@@ -163,18 +201,18 @@ export default function ProductionStudio() {
           <div className="grid gap-3 sm:grid-cols-2"><select value={voice} onChange={e => setVoice(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
             {["alloy","ash","ballad","coral","echo","fable","onyx","nova","sage","shimmer"].map(v => <option key={v} value={v}>{v}</option>)}
           </select><select value={delivery} onChange={e => setDelivery(e.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="natural">Natural conversation</option><option value="emotional">Emotional</option><option value="excited">Excited</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="whisper">Whisper</option></select></div>
-          <button onClick={createVoice} disabled={busy || !dialogue.trim()} className="rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Generating voice..." : "Voice generation (not yet available)"}</button>
+          <button onClick={createVoice} disabled={busy || !dialogue.trim()} className="rounded-xl bg-purple-600 p-3 font-bold disabled:opacity-50">{busy ? "Generating voice..." : "Preview dialogue on this device"}</button>
         </div>
         {audioUrl && <div className="mt-4 rounded-xl bg-slate-950 p-4"><audio controls src={audioUrl} className="w-full" /><a href={audioUrl} download="brassay-character-voice.mp3" className="mt-3 inline-block text-sm font-semibold text-purple-300 underline">Download MP3 voice</a></div>}
       </section>
 
       <section className="rounded-2xl border border-purple-700 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">2. Prepare your video scene</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-300">Write a scene prompt and copy it. BRASSAY's own video-rendering engine is not ready yet; import your video file below.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-300">Write a scene prompt and render a short local storyboard animatic. This creates graphic motion, not photorealistic AI footage.</p>
         <label className="mt-4 block text-sm font-semibold">Scene prompt</label>
         <textarea value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} maxLength={5000} rows={5} placeholder="Example: A cinematic wide shot of a masked guardian standing on a rain-soaked rooftop at night..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
-        <p className="mt-3 text-xs leading-5 text-amber-200">Paid generation: RunPod currently lists WAN 2.6 T2V at $0.50 for a 5-second 720p clip, $1.00 for 10 seconds and $1.50 for 15 seconds. Confirm your RunPod balance before generating. <a href="https://www.runpod.io/models/alibaba-wan-2-6-t2v" target="_blank" rel="noreferrer" className="underline">View model pricing</a>.</p>
-        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Generating WAN 2.6 scene..." : "Video generation (not yet available)"}</button>
+        <p className="mt-3 text-xs leading-5 text-amber-200">No paid API is called. This creates a short graphic storyboard animation in your browser; independent neural video synthesis is still future development.</p>
+        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Generating WAN 2.6 scene..." : "Render 6-second local animatic"}</button>
         {generatedVideoUrl && <div className="mt-5 space-y-3"><video src={generatedVideoUrl} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><button onClick={addGeneratedVideo} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold">Add scene to movie clips</button></div>}
       </section>
 
@@ -188,7 +226,7 @@ export default function ProductionStudio() {
         </div>
         {activeClip && <div className="mt-5"><video key={activeClip.id} src={activeClip.url} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><p className="mt-2 text-sm text-slate-300">{activeClip.name}</p></div>}
         {clips.length > 0 ? <ol className="mt-5 space-y-2">{clips.map((clip, index) => <li key={clip.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-950 p-3"><button onClick={() => setActive(clip.id)} className="min-w-0 flex-1 truncate text-left text-sm">{index + 1}. {clip.name}</button><button onClick={() => move(index, -1)} aria-label="Move up" className="rounded bg-slate-800 px-3 py-2">↑</button><button onClick={() => move(index, 1)} aria-label="Move down" className="rounded bg-slate-800 px-3 py-2">↓</button><button onClick={() => removeClip(clip.id)} className="rounded bg-red-950 px-3 py-2 text-red-200">Remove</button></li>)}</ol> : <p className="mt-5 rounded-xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Your video clips will appear here.</p>}
-        <p className="mt-4 text-xs leading-5 text-amber-200/80">Export currently creates a combined WebM file in your browser, not MP4. Keep this page open during export. Very long movies or large clips may exceed your phone's available memory. Your local clips stay in this browser session.</p>
+        <p className="mt-4 text-xs leading-5 text-amber-200/80">Export currently creates a combined WebM file in your browser, not MP4. Neural image, video and voice models are not included yet. Keep this page open during export. Very long movies or large clips may exceed your phone's available memory. Your local clips stay in this browser session.</p>
       </section>
       {status && <p role="status" className="rounded-xl bg-emerald-950 p-4 text-sm text-emerald-200">{status}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-950 p-4 text-sm text-red-200">{error}</p>}
