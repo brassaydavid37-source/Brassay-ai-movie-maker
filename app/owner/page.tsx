@@ -12,6 +12,7 @@ type EngineStatus = {
   privateEngine?: {
     mode?: string;
     storyPlanner?: string;
+    localVideoRendering?: string;
     videoGeneration?: string;
     voiceGeneration?: string;
     paidProviderCalls?: boolean;
@@ -132,7 +133,8 @@ export default function OwnerPage() {
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-slate-400">Operating direction</dt><dd className="text-right">{engine.privateEngine.mode}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-400">Story planner</dt><dd>{engine.privateEngine.storyPlanner}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-slate-400">Video generation</dt><dd className="text-amber-300">{engine.privateEngine.videoGeneration}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-400">Local video rendering</dt><dd className="text-emerald-300">{engine.privateEngine.localVideoRendering || "not checked"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-400">AI video generation</dt><dd className="text-amber-300">{engine.privateEngine.videoGeneration}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-400">Voice generation</dt><dd className="text-amber-300">{engine.privateEngine.voiceGeneration}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-400">Paid provider calls</dt><dd>{engine.privateEngine.paidProviderCalls ? "Enabled" : "Off"}</dd></div>
             </dl>
