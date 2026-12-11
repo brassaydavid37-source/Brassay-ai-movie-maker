@@ -10,9 +10,22 @@ export default function CharacterReferenceStudio() {
   const [personality, setPersonality] = useState("Calm, determined and compassionate");
   const [message, setMessage] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
+  const styleDescriptions: Record<string, string> = {
+    worldwide: "Worldwide cinema and animation, drawing respectfully from film traditions across Africa, Asia, Europe, the Americas, the Middle East, the Caribbean and Oceania; use a cohesive, original visual language",
+    hollywood: "North American and Hollywood cinematic live-action realism",
+    african: "African cinema aesthetics, culturally grounded in the chosen African community and setting",
+    european: "European cinema aesthetics",
+    latin: "Latin American cinema aesthetics",
+    middleeast: "Middle Eastern cinema aesthetics",
+    southasian: "South Asian cinema aesthetics",
+    eastasian: "East Asian cinema aesthetics, including Japanese, Chinese and Korean traditions",
+    southeastasian: "Southeast Asian cinema aesthetics",
+    caribbean: "Caribbean cinema aesthetics",
+    indigenous: "Indigenous cinema aesthetics, grounded in the specific community and with respectful cultural accuracy"
+  };
   const prompt = [
     "Original film character reference sheet.",
-    "Visual style: " + ({ hollywood: "Hollywood cinematic live-action realism", japanese: "Japanese anime film aesthetics", chinese: "Chinese cinema and animation aesthetics", african: "African cinema aesthetics with culturally grounded African characters, settings and costume design" }[style] || "Hollywood cinematic live-action realism"),
+    "Visual style: " + (styleDescriptions[style] || styleDescriptions.worldwide),
     "Character: " + name,
     "Appearance: " + appearance,
     "Wardrobe: " + wardrobe,
@@ -42,15 +55,15 @@ export default function CharacterReferenceStudio() {
     }
   }
 
-  const accent = style === "japanese" ? "#f0abfc" : style === "chinese" ? "#fbbf24" : style === "african" ? "#4ade80" : "#67e8f9";
+  const accent = style === "african" ? "#4ade80" : style === "eastasian" ? "#fbbf24" : style === "latin" ? "#f0abfc" : style === "worldwide" ? "#67e8f9" : "#a5b4fc";
   return <section className="space-y-5 rounded-2xl border border-cyan-800 bg-slate-900 p-5 sm:p-7">
     <div>
       <h2 className="text-xl font-bold text-cyan-200">BRASSAY Character Reference Studio</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-300">Build a reusable character identity sheet offline. This first version creates a vector concept sheet and image prompt; it is not neural AI image synthesis.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-300">Create character concepts inspired by cinema traditions worldwide. Choose a region or worldwide blend. This version creates a vector concept sheet and reusable prompt; it is not neural AI image synthesis.</p>
     </div>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm font-semibold">Character name<input value={name} onChange={e => setName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
-      <label className="text-sm font-semibold">Visual style<select value={style} onChange={e => setStyle(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="hollywood">Hollywood cinematic realism</option><option value="japanese">Japanese anime</option><option value="chinese">Chinese cinema and animation</option><option value="african">African cinema</option></select></label>
+      <label className="text-sm font-semibold">Visual style<select value={style} onChange={e => setStyle(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"><option value="worldwide">Worldwide cinema — all regions</option><option value="hollywood">North American / Hollywood</option><option value="african">African cinema</option><option value="european">European cinema</option><option value="latin">Latin American cinema</option><option value="middleeast">Middle Eastern cinema</option><option value="southasian">South Asian cinema</option><option value="eastasian">East Asian — Japanese, Chinese, Korean</option><option value="southeastasian">Southeast Asian cinema</option><option value="caribbean">Caribbean cinema</option><option value="indigenous">Indigenous cinema traditions</option></select></label>
       <label className="text-sm font-semibold sm:col-span-2">Appearance<textarea value={appearance} onChange={e => setAppearance(e.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
       <label className="text-sm font-semibold sm:col-span-2">Wardrobe<textarea value={wardrobe} onChange={e => setWardrobe(e.target.value)} rows={2} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
       <label className="text-sm font-semibold sm:col-span-2">Personality<input value={personality} onChange={e => setPersonality(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/></label>
