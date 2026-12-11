@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
+import CharacterReferenceStudio from "@/app/components/character-reference-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
 import LocalAssetMovieMaker from "@/app/components/local-asset-movie-maker";
 
@@ -172,6 +173,7 @@ export default function Home() {
             {s.prompt && <div className="mt-4 rounded-xl bg-slate-950 p-4"><p className="text-sm text-slate-300">{s.prompt}</p><button onClick={() => copyText(s.prompt || "")} className="mt-3 text-sm font-bold text-purple-400">Copy scene prompt</button></div>}
           </div>)}
         </section>}
+        <CharacterReferenceStudio />
         <InstantMovieMaker title={result?.title || "BRASSAY Original Movie"} idea={idea} genre={genre} style={style} scenes={result?.scenes || []} />
         <LocalAssetMovieMaker title={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         <section className="mt-8 rounded-2xl border border-purple-800 bg-slate-900 p-5 text-center">
