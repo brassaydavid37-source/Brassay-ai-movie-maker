@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import ProductionStudio from "@/app/components/production-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
+import LocalAssetMovieMaker from "@/app/components/local-asset-movie-maker";
 
 type Character = { name?: string; description?: string; prompt?: string };
 type MovieResult = {
@@ -172,6 +173,7 @@ export default function Home() {
           </div>)}
         </section>}
         <InstantMovieMaker title={result?.title || "BRASSAY Original Movie"} idea={idea} genre={genre} style={style} scenes={result?.scenes || []} />
+        <LocalAssetMovieMaker title={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         <section className="mt-8 rounded-2xl border border-purple-800 bg-slate-900 p-5 text-center">
           <h2 className="text-xl font-bold text-purple-300">Customer credits</h2><p className="mt-2 text-sm text-slate-400">Credit purchasing is separate from the free built-in story planner. Only use checkout after studio payments are configured.</p>
           <button onClick={buyCredits} disabled={paymentLoading} className="mt-4 rounded-xl bg-purple-600 px-6 py-3 font-bold text-white disabled:opacity-50">{paymentLoading ? "Opening secure checkout..." : "Buy Credits with NardoPay"}</button>
