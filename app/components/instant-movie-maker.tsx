@@ -230,6 +230,8 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [quality, setQuality] = useState<"540p" | "720p" | "1080p">("720p");
+  const profiles = { "540p": { width: 960, height: 540, fps: 20, bitrate: 1800000 }, "720p": { width: 1280, height: 720, fps: 20, bitrate: 3500000 }, "1080p": { width: 1920, height: 1080, fps: 24, bitrate: 6000000 } } as const;
   const shotPlan = useMemo(() => planBrassayShots({ prompt: idea, scenes }), [idea, scenes]);
 
   async function renderMovie() {
@@ -255,11 +257,11 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       title: openingShot.title,
       description: `${openingShot.description} ${openingShot.environment} ${openingShot.action} ${openingShot.camera} ${openingShot.mood}`
     }, 0, 0, title, style);
-    const fps = 20;
-    const stream = canvas.captureStream(fps);
+    const profile = profiles[quality];
+    const stream = canvas.captureStream(profile.fps);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) { stream.getTracks().forEach(track => track.stop()); setError("WebM recording is not supported by this browser."); return; }
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_800_000 });
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: profile.bitrate });
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => { setError("Movie recording failed. Try again with fewer scenes."); setBusy(false); stream.getTracks().forEach(track => track.stop()); };
@@ -270,7 +272,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       link.href = url; link.download = "brassay-first-cut.webm"; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
-      setBusy(false); setStatus("Your BRASSAY Cinematic V2 animatic has been rendered and downloaded. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.");
+      setBusy(false); setStatus(`Your ${quality} BRASSAY Cinematic V2 animatic has been rendered and downloaded. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.`);
     };
     setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
     recorder.start(500);
@@ -315,10 +317,17 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
         </li>)}
       </ol>
     </div>
-    <canvas ref={canvasRef} width={960} height={540} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
+    <label className="mt-5 block text-sm font-semibold text-slate-200">Export resolution
+      <select value={quality} onChange={event => setQuality(event.target.value as "540p" | "720p" | "1080p")} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+        <option value="540p">540p — fastest on Android</option>
+        <option value="720p">720p — recommended balance</option>
+        <option value="1080p">1080p — high quality, slower rendering</option>
+      </select>
+    </label>
+    <canvas ref={canvasRef} width={profiles[quality].width} height={profiles[quality].height} className="mt-5 aspect-video w-full rounded-xl border border-slate-700 bg-slate-950" />
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • shot durations follow the BRASSAY shot plan • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: {profiles[quality].width} × {profiles[quality].height} WebM at {profiles[quality].fps} fps. 720p is the recommended balance; choose 540p if your Android phone slows down or overheats. 1080p uses more memory, battery and processing time. Rendering stays on your device and uses no paid video API or cloud GPU.</p>
   </section>;
 }
