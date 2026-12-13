@@ -1,0 +1,29 @@
+# BRASSAY private engine implementation status
+
+This commit adds the software contracts and fail-closed readiness gates for the four unfinished engine layers. It does **not** contain trained neural weights or GPU compute.
+
+| Layer | Software foundation | Operational generation |
+|---|---|---|
+| Private image engine | Request schema, validation, readiness gate | Not configured |
+| Private neural video engine | Job schema, validation, readiness gate | Not configured |
+| Private neural voice engine | Dialogue schema, validation, readiness gate | Not configured |
+| Private GPU worker | Worker contract, HTTPS validation, readiness gate | Not connected |
+
+## Runtime configuration names
+
+- Image: `BRASSAY_IMAGE_WORKER_URL`, `BRASSAY_IMAGE_MODEL_ID`
+- Video: `BRASSAY_VIDEO_WORKER_URL`, `BRASSAY_VIDEO_MODEL_ID`, `BRASSAY_VIDEO_MODEL_VERSION`
+- Voice: `BRASSAY_VOICE_WORKER_URL`, `BRASSAY_VOICE_MODEL_ID`, `BRASSAY_VOICE_MODEL_VERSION`
+- GPU worker: `BRASSAY_GPU_WORKER_URL`, `BRASSAY_GPU_WORKER_TOKEN`
+
+These are configuration contracts only. Adding environment variables does not create model weights, train a model, or provision a GPU. Never place worker tokens in client-side `NEXT_PUBLIC_*` variables. The worker token must remain server-side.
+
+## Completion gates
+
+1. Obtain or train models using data with documented rights, licenses, and consent.
+2. Deploy a private GPU worker with authenticated health checks, queue limits, storage controls, and observability.
+3. Mount/version the model weights and connect the image, video, and voice runtimes.
+4. Pass identity consistency, temporal coherence, prompt adherence, audio intelligibility, consent, and export tests.
+5. Enable each capability only after its own acceptance tests pass.
+
+Until then, BRASSAY must report neural generation as unavailable. The current shot planner, character bible, local animatic renderer, and device-voice preview remain separate capabilities.
