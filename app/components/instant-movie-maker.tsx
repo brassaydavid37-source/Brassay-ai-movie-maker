@@ -178,6 +178,17 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     const usableShots = shotPlan.length ? shotPlan : planBrassayShots({ prompt: idea });
     const shotDurations = usableShots.map(shot => shot.durationSeconds * 1000);
     const total = shotDurations.reduce((sum, duration) => sum + duration, 0);
+    if (!usableShots.length || !Number.isFinite(total) || total <= 0 || shotDurations.some(duration => !Number.isFinite(duration) || duration <= 0)) {
+      setError("BRASSAY could not create a valid shot timeline. Add a movie idea and try again.");
+      return;
+    }
+    // Paint a real opening frame before MediaRecorder starts. This avoids recording
+    // an unpainted/black canvas as the first WebM frame on slower Android phones.
+    const openingShot = usableShots[0];
+    drawMovieFrame(ctx, canvas.width, canvas.height, {
+      title: openingShot.title,
+      description: `${openingShot.description} ${openingShot.environment} ${openingShot.action} ${openingShot.camera} ${openingShot.mood}`
+    }, 0, 0, title, style);
     const fps = 20;
     const stream = canvas.captureStream(fps);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
