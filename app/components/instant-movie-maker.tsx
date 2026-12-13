@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { planBrassayShots } from "@/app/lib/brassay-video-engine";
 
-type Scene = { title?: string; description?: string; prompt?: string };
+type Scene = { title?: string; description?: string; prompt?: string; camera?: string; environment?: string; action?: string; mood?: string };
 type Props = { title: string; idea: string; genre: string; style: string; scenes: Scene[] };
 
 function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, scene: Scene, index: number, progress: number, title: string, style: string) {
@@ -22,9 +22,22 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   const action = /fly|flying|soar|airborne/.test(sceneText) ? "fly"
     : /fight|battle|punch|combat|attack|warrior/.test(sceneText) ? "fight"
     : /run|running|chase|sprint|escape/.test(sceneText) ? "run" : "walk";
-  const camera = Math.sin(progress * Math.PI * 2) * 24;
-  const cameraPush = 1 + Math.sin(progress * Math.PI) * 0.045;
-  const cameraTilt = Math.sin(progress * Math.PI * 2) * 0.006;
+  const cameraMode = scene.camera || "wide";
+  const camera = cameraMode === "tracking"
+    ? Math.sin(progress * Math.PI * 2) * 46
+    : cameraMode === "orbit"
+      ? Math.sin(progress * Math.PI * 2) * 68
+      : Math.sin(progress * Math.PI * 2) * 24;
+  const cameraPush = cameraMode === "push-in"
+    ? 1.10 + progress * 0.10
+    : cameraMode === "low-angle"
+      ? 1.13 + Math.sin(progress * Math.PI) * 0.035
+      : cameraMode === "orbit"
+        ? 1.06 + Math.sin(progress * Math.PI * 2) * 0.035
+        : 1 + Math.sin(progress * Math.PI) * 0.045;
+  const cameraTilt = cameraMode === "orbit"
+    ? Math.sin(progress * Math.PI * 2) * 0.018
+    : Math.sin(progress * Math.PI * 2) * 0.006;
   ctx.save();
   ctx.clearRect(0, 0, w, h);
   ctx.translate(w / 2 + camera, h / 2);
@@ -129,8 +142,8 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   // Animated original hero silhouette with a more expressive action cycle.
   const stride = action === "run" ? 42 : action === "fight" ? 30 : 21;
   const step = Math.sin(progress * Math.PI * (action === "run" ? 6 : 4)) * stride;
-  const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * (action === "run" ? 42 : 22);
-  const heroY = h * .76 + (action === "fly" ? -65 - Math.sin(progress * Math.PI * 2) * 22 : 0);
+  const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * (cameraMode === "tracking" ? 8 : action === "run" ? 42 : 22);
+  const heroY = h * .76 + (action === "fly" ? -65 - Math.sin(progress * Math.PI * 2) * 22 : cameraMode === "low-angle" ? 24 : 0);
   ctx.save();
   ctx.translate(heroX, heroY);
   const bodyLean = action === "run" ? -0.12 : action === "fight" ? Math.sin(progress * Math.PI * 4) * 0.09 : Math.sin(progress * Math.PI * 2) * 0.025;
@@ -163,9 +176,13 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.restore();
 
   // Scene title card and readable captions.
+  // Cinematic letterbox bars and a restrained lens vignette frame every shot.
+  ctx.fillStyle = "rgba(0,0,0,0.72)";
+  ctx.fillRect(0, 0, w, 22);
+  ctx.fillRect(0, h - 22, w, 22);
   ctx.fillStyle = anime ? "rgba(12,18,42,0.68)" : "rgba(0,0,0,0.48)"; ctx.fillRect(48, 42, w - 96, 145);
   ctx.fillStyle = "#f7e9c8"; ctx.font = "bold 19px Arial";
-  ctx.fillText("BRASSAY STUDIOS  •  ORIGINAL MOTION PICTURE", 78, 80);
+  ctx.fillText(`BRASSAY STUDIOS  •  ${(cameraMode || "wide").toUpperCase()} CAMERA`, 78, 80);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 42px Arial";
   ctx.fillText((scene.title || `Scene ${index + 1}`).slice(0, 45), 78, 133);
   ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "21px Arial";
@@ -229,7 +246,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       link.href = url; link.download = "brassay-first-cut.webm"; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
-      setBusy(false); setStatus("Your animated first-cut video has been created and downloaded. This is a locally rendered 2D animatic, not photorealistic AI footage.");
+      setBusy(false); setStatus("Your BRASSAY Cinematic V2 animatic has been rendered and downloaded. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.");
     };
     setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
     recorder.start(500);
@@ -244,7 +261,14 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       }
       const shot = usableShots[sceneIndex];
       const progress = Math.min(1, Math.max(0, (elapsed - sceneStart) / shotDurations[sceneIndex]));
-      const shotScene = { title: shot.title, description: `${shot.description} ${shot.environment} ${shot.action} ${shot.camera} ${shot.mood}` };
+      const shotScene = {
+        title: shot.title,
+        description: `${shot.description} ${shot.environment} ${shot.action} ${shot.camera} ${shot.mood}`,
+        camera: shot.camera,
+        environment: shot.environment,
+        action: shot.action,
+        mood: shot.mood
+      };
       drawMovieFrame(ctx, canvas.width, canvas.height, shotScene, sceneIndex, progress, title, style);
       if (elapsed >= total) { recorder.stop(); return; }
       requestAnimationFrame(frame);
@@ -253,9 +277,9 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   }
 
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
-    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY VIDEO ENGINE V1 • LOCAL RENDERING</p>
+    <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY CINEMATIC ENGINE V2 • LOCAL RENDERING</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Video Engine v1 turns your prompt and storyboard into shot instructions, then renders an original procedural 2D animatic locally. It does not yet generate photorealistic AI footage or trained character animation. No paid AI API or cloud GPU is used.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Cinematic Engine V2 turns your storyboard into varied camera moves (wide, push-in, tracking, orbit and low-angle), layered environments, animated action silhouettes, cinematic framing and scene fades. It remains a procedural 2D animatic—not photorealistic AI footage or trained character animation. No paid AI API or cloud GPU is used.</p>
     <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950 p-4">
       <h3 className="font-bold text-emerald-200">BRASSAY shot plan • {shotPlan.length} shots</h3>
       <p className="mt-1 text-xs text-slate-400">Automatically planned from your movie prompt and storyboard.</p>
