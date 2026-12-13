@@ -23,9 +23,14 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     : /fight|battle|punch|combat|attack|warrior/.test(sceneText) ? "fight"
     : /run|running|chase|sprint|escape/.test(sceneText) ? "run" : "walk";
   const camera = Math.sin(progress * Math.PI * 2) * 24;
+  const cameraPush = 1 + Math.sin(progress * Math.PI) * 0.045;
+  const cameraTilt = Math.sin(progress * Math.PI * 2) * 0.006;
   ctx.save();
   ctx.clearRect(0, 0, w, h);
-  ctx.translate(camera, 0);
+  ctx.translate(w / 2 + camera, h / 2);
+  ctx.rotate(cameraTilt);
+  ctx.scale(cameraPush, cameraPush);
+  ctx.translate(-w / 2, -h / 2);
   const bg = ctx.createLinearGradient(0, 0, w, h);
   bg.addColorStop(0, top); bg.addColorStop(1, bottom);
   ctx.fillStyle = bg; ctx.fillRect(-40, 0, w + 80, h);
@@ -112,13 +117,29 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ctx.beginPath(); ctx.moveTo(w / 2, h * .76); ctx.lineTo(x, h); ctx.stroke();
   }
 
-  // Animated original hero silhouette with a simple walking cycle.
-  const stride = action === "run" ? 34 : action === "fight" ? 25 : 19;
+  // Animated foreground atmosphere adds depth between the camera and the hero.
+  for (let i = 0; i < 24; i++) {
+    const drift = (progress * (action === "run" ? 260 : 110) + i * 97) % (w + 80);
+    const x = w - drift;
+    const y = (i * 83 + Math.sin(progress * 6 + i) * 24) % h;
+    ctx.fillStyle = `rgba(220,235,255,${0.08 + (i % 4) * 0.035})`;
+    ctx.beginPath(); ctx.arc(x, y, i % 5 === 0 ? 4 : 2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Animated original hero silhouette with a more expressive action cycle.
+  const stride = action === "run" ? 42 : action === "fight" ? 30 : 21;
   const step = Math.sin(progress * Math.PI * (action === "run" ? 6 : 4)) * stride;
   const heroX = w * .5 + Math.sin(progress * Math.PI * 2) * (action === "run" ? 42 : 22);
   const heroY = h * .76 + (action === "fly" ? -65 - Math.sin(progress * Math.PI * 2) * 22 : 0);
   ctx.save();
   ctx.translate(heroX, heroY);
+  const bodyLean = action === "run" ? -0.12 : action === "fight" ? Math.sin(progress * Math.PI * 4) * 0.09 : Math.sin(progress * Math.PI * 2) * 0.025;
+  ctx.rotate(bodyLean);
+  // A flowing cape creates a visible motion cue for the lead character.
+  if (action !== "fly") {
+    ctx.fillStyle = anime ? "rgba(35,35,65,0.94)" : "rgba(9,14,28,0.96)";
+    ctx.beginPath(); ctx.moveTo(-25, -108); ctx.quadraticCurveTo(-82 - Math.sin(progress * 10) * 18, -78, -74 - Math.sin(progress * 8) * 22, -8); ctx.lineTo(-8, -42); ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath(); ctx.ellipse(0, 8, 86, 17, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = anime ? "#17172a" : "#080b16";
@@ -152,6 +173,10 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.fillText(line.slice(0, 94), 78, h - 64);
   ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = "16px Arial";
   ctx.fillText(`SCENE 0${index + 1}   •   ${String(Math.floor(progress * 100)).padStart(2, "0")}%`, 78, h - 28);
+  // Subtle cinematic lower-frame vignette keeps attention on the action.
+  const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.72);
+  vignette.addColorStop(0, "rgba(0,0,0,0)"); vignette.addColorStop(1, "rgba(0,0,0,0.38)");
+  ctx.fillStyle = vignette; ctx.fillRect(-camera, 0, w, h);
 
   // Gentle fade between scene boundaries.
   const fade = Math.min(1, progress * 7, (1 - progress) * 7);
