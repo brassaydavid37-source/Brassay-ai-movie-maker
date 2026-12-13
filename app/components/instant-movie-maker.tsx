@@ -198,7 +198,7 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.fillStyle = vignette; ctx.fillRect(-camera, 0, w, h);
 
   // Gentle fade between scene boundaries.
-  const fade = Math.min(1, progress * 7, (1 - progress) * 7);
+  const fade = Math.min(1, progress * 18, (1 - progress) * 18);
   if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(-camera, 0, w, h); }
   ctx.restore();
 }
@@ -232,7 +232,10 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     drawMovieFrame(ctx, canvas.width, canvas.height, {
       title: openingShot.title,
       description: `${openingShot.description} ${openingShot.environment} ${openingShot.action} ${openingShot.camera} ${openingShot.mood}`
-    }, 0, 0, title, style);
+    }, 0, 0.06, title, style);
+    // Give Android's compositor two paint cycles to present the opening frame
+    // before MediaRecorder begins consuming the canvas stream.
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     const fps = 20;
     const stream = canvas.captureStream(fps);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
@@ -251,7 +254,16 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
       setBusy(false); setStatus("Your BRASSAY Cinematic V2 animatic has been rendered and downloaded. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.");
     };
     setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
-    recorder.start(500);
+    recorder.start(1000);
+    // Repaint once after recording starts so the first encoded frame is not stale/black.
+    drawMovieFrame(ctx, canvas.width, canvas.height, {
+      title: openingShot.title,
+      description: `${openingShot.description} ${openingShot.environment} ${openingShot.action} ${openingShot.camera} ${openingShot.mood}`,
+      camera: openingShot.camera,
+      environment: openingShot.environment,
+      action: openingShot.action,
+      mood: openingShot.mood
+    }, 0, 0.08, title, style);
     const start = performance.now();
     const frame = (now: number) => {
       const elapsed = now - start;
