@@ -16,6 +16,7 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   const chineseCinema = style === "chinese-cinema";
   const africanCinema = style === "african-cinema";
   const sceneText = `${scene.title || ""} ${scene.description || ""} ${scene.prompt || ""}`.toLowerCase();
+  const mood = (scene.mood || "").toLowerCase();
   const environment = /ocean|sea|ship|island|underwater|beach|coast/.test(sceneText) ? 5
     : /space|robot|cyber|future|futuristic|technology|machine/.test(sceneText) ? 4
     : /mountain|snow|ice|peak|cliff/.test(sceneText) ? 3
