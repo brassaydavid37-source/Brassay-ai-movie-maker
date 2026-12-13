@@ -13,6 +13,8 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ];
   const [top, bottom] = palettes[index % palettes.length];
   const anime = style === "anime";
+  const chineseCinema = style === "chinese-cinema";
+  const africanCinema = style === "african-cinema";
   const sceneText = `${scene.title || ""} ${scene.description || ""} ${scene.prompt || ""}`.toLowerCase();
   const environment = /ocean|sea|ship|island|underwater|beach|coast/.test(sceneText) ? 5
     : /space|robot|cyber|future|futuristic|technology|machine/.test(sceneText) ? 4
@@ -159,7 +161,7 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.beginPath(); ctx.arc(0, -150, anime ? 34 : 30, 0, Math.PI * 2); ctx.fill();
   if (anime) { ctx.fillStyle = "#f1c7a4"; ctx.beginPath(); ctx.ellipse(0,-149,23,28,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#25243a"; ctx.fillRect(-25,-174,50,13); ctx.fillStyle="#ffffff"; ctx.fillRect(-13,-153,7,5); ctx.fillRect(6,-153,7,5); }
   ctx.fillRect(-35, -116, 70, 112);
-  ctx.fillStyle = anime ? (index % 2 ? "#d95d75" : "#397fc5") : (index % 2 ? "#9e443d" : "#294c78");
+  ctx.fillStyle = anime ? (index % 2 ? "#d95d75" : "#397fc5") : chineseCinema ? (index % 2 ? "#b83d32" : "#c79a43") : africanCinema ? (index % 2 ? "#c47a32" : "#397b55") : (index % 2 ? "#9e443d" : "#294c78");
   ctx.beginPath(); ctx.moveTo(-35, -108); ctx.lineTo(0, -120); ctx.lineTo(35, -108); ctx.lineTo(28, -35); ctx.lineTo(-28, -35); ctx.fill();
   ctx.strokeStyle = "#080b16"; ctx.lineWidth = 22; ctx.lineCap = "round";
   const armLift = action === "fly" ? -58 : action === "fight" ? -42 : -22;
