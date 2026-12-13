@@ -134,7 +134,7 @@ export default function Home() {
           <div className="mb-5">
             <label className="mb-2 block text-sm font-semibold">Movie visual style</label>
             <select value={style} onChange={e => setStyle(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3">
-              <option value="hollywood">Hollywood realistic human film</option><option value="anime">Professional Japanese anime film</option>
+              <option value="hollywood">Hollywood realistic human film</option><option value="anime">Japanese 2D anime film</option><option value="chinese-cinema">Chinese cinematic film</option><option value="african-cinema">African cinematic film</option>
             </select>
           </div>
           <div className="mb-5 grid gap-4 sm:grid-cols-2">
