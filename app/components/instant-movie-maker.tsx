@@ -122,6 +122,24 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     for (let i=0;i<7;i++) { const x=(i*173+progress*120)%(w+40); ctx.beginPath(); ctx.moveTo(x,30+i*8); ctx.lineTo(x-22,65+i*8); ctx.stroke(); }
   }
 
+  // Cinematic atmosphere: moving volumetric beams, a lens flare and subtle film grain.
+  const beamX = w * (0.18 + 0.64 * ((progress * 0.22 + index * 0.17) % 1));
+  const beam = ctx.createLinearGradient(beamX - 170, 0, beamX + 210, h * 0.78);
+  beam.addColorStop(0, "rgba(255,225,180,0)");
+  beam.addColorStop(0.48, mood === "tense" ? "rgba(255,90,75,0.10)" : "rgba(190,220,255,0.12)");
+  beam.addColorStop(1, "rgba(255,225,180,0)");
+  ctx.fillStyle = beam; ctx.fillRect(0, 0, w, h * 0.8);
+  const flareX = orbX + Math.sin(progress * Math.PI * 2) * 24;
+  const flare = ctx.createRadialGradient(flareX, 180, 2, flareX, 180, 105);
+  flare.addColorStop(0, "rgba(255,245,220,0.28)"); flare.addColorStop(1, "rgba(255,245,220,0)");
+  ctx.fillStyle = flare; ctx.fillRect(flareX - 110, 70, 220, 220);
+  for (let i = 0; i < 110; i++) {
+    const gx = (i * 193 + index * 47) % w;
+    const gy = (i * 127 + index * 31) % h;
+    ctx.fillStyle = `rgba(255,255,255,${0.025 + (i % 3) * 0.012})`;
+    ctx.fillRect(gx, gy, 1, 1);
+  }
+
   // Ground plane with animated perspective streaks.
   ctx.fillStyle = "rgba(2,6,16,0.86)";
   ctx.beginPath(); ctx.moveTo(0, h * .76);
@@ -148,6 +166,8 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   const heroY = h * .76 + (action === "fly" ? -65 - Math.sin(progress * Math.PI * 2) * 22 : cameraMode === "low-angle" ? 24 : 0);
   ctx.save();
   ctx.translate(heroX, heroY);
+  ctx.shadowColor = mood === "tense" ? "rgba(255,90,75,0.58)" : "rgba(125,190,255,0.48)";
+  ctx.shadowBlur = 24;
   const bodyLean = action === "run" ? -0.12 : action === "fight" ? Math.sin(progress * Math.PI * 4) * 0.09 : Math.sin(progress * Math.PI * 2) * 0.025;
   ctx.rotate(bodyLean);
   // A flowing cape creates a visible motion cue for the lead character.
@@ -176,6 +196,7 @@ function drawMovieFrame(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ctx.beginPath(); ctx.moveTo(18,-38); ctx.lineTo(48,8); ctx.stroke();
   }
   ctx.restore();
+  ctx.shadowBlur = 0;
 
   // Scene title card and readable captions.
   // Cinematic letterbox bars and a restrained lens vignette frame every shot.
@@ -281,7 +302,7 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
   return <section className="mt-8 rounded-2xl border border-emerald-700 bg-slate-900 p-5 sm:p-7">
     <p className="text-xs font-bold tracking-[0.25em] text-emerald-300">BRASSAY CINEMATIC ENGINE V2 • LOCAL RENDERING</p>
     <h2 className="mt-2 text-2xl font-black">Create an actual movie video</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Cinematic Engine V2 turns your storyboard into varied camera moves (wide, push-in, tracking, orbit and low-angle), layered environments, animated action silhouettes, cinematic framing and scene fades. It remains a procedural 2D animatic—not photorealistic AI footage or trained character animation. No paid AI API or cloud GPU is used.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">BRASSAY Cinematic Engine V2 adds varied camera moves (wide, push-in, tracking, orbit and low-angle), layered environments, animated action silhouettes, moving light beams, lens flare, subtle film grain, character rim lighting, cinematic framing and scene fades. It remains a procedural 2D animatic—not photorealistic AI footage or trained character animation. No paid AI API or cloud GPU is used.</p>
     <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950 p-4">
       <h3 className="font-bold text-emerald-200">BRASSAY shot plan • {shotPlan.length} shots</h3>
       <p className="mt-1 text-xs text-slate-400">Automatically planned from your movie prompt and storyboard.</p>
