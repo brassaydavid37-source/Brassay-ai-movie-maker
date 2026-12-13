@@ -27,3 +27,8 @@ These are configuration contracts only. Adding environment variables does not cr
 5. Enable each capability only after its own acceptance tests pass.
 
 Until then, BRASSAY must report neural generation as unavailable. The current shot planner, character bible, local animatic renderer, and device-voice preview remain separate capabilities.
+
+
+## Private worker health protocol
+
+The owner-only endpoint `GET /api/engine/worker-health` verifies the Supabase bearer session against `BRASSAY_OWNER_EMAIL`, then probes `GET {BRASSAY_GPU_WORKER_URL}/health` over HTTPS using the server-only `BRASSAY_GPU_WORKER_TOKEN`. The token is never returned to the browser. The worker should return JSON with `healthy: true`, `workerId`, `capabilities` (image/video/voice), and `modelVersions`. The route fails closed and times out if the worker cannot be reached. Configure both worker environment variables only after an actual worker has been provisioned; do not use placeholder URLs or tokens.
