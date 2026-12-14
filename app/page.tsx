@@ -128,7 +128,7 @@ export default function Home() {
         </section>
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-7">
           <h2 className="mb-2 text-xl font-bold">BRASSAY Story Planner</h2>
-          <p className="mb-5 rounded-lg border border-emerald-800 bg-emerald-950/50 p-3 text-sm text-emerald-200">NO-PAID-API MODE: Story planning runs inside BRASSAY without a paid AI API. Video and voice API calls are switched off to prevent unexpected charges. You can prepare prompts, import media from your phone, edit clips and export WebM. BRASSAY's own AI video and voice engines are not built yet.</p>
+          <p className="mb-5 rounded-lg border border-emerald-800 bg-emerald-950/50 p-3 text-sm text-emerald-200">NO-PAID-API MODE: Story planning runs inside BRASSAY without a paid AI API. Video and voice API calls are switched off to prevent unexpected charges. You can prepare prompts, import media from your phone, edit clips and export MP4 when your browser supports it, with WebM as a fallback. BRASSAY's own AI video and voice engines are not built yet.</p>
           <label className="mb-2 block text-sm font-semibold">Movie idea</label>
           <textarea value={idea} onChange={e => setIdea(e.target.value)} placeholder="Describe the movie you want to create..." rows={5} className="mb-5 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 text-white outline-none focus:border-purple-500" />
           <div className="mb-5">
@@ -184,7 +184,7 @@ export default function Home() {
         <section className="mt-8 rounded-2xl border border-purple-700 bg-slate-900 p-5">
           <div className="mb-5 text-center">
             <h2 className="text-xl font-bold text-purple-300">Your Production Workspace</h2>
-            <p className="mt-2 text-sm text-slate-400">Import video clips, arrange your timeline, create optional audio, and export a combined WebM file.</p>
+            <p className="mt-2 text-sm text-slate-400">Import video clips, arrange your timeline, create optional audio, and export a combined MP4 when supported (WebM fallback).</p>
           </div>
           <ProductionStudio movieTitle={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         </section>
