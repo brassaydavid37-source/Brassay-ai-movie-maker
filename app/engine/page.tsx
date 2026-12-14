@@ -62,6 +62,9 @@ export default function IndependentEnginePage() {
               <select value={style} onChange={e => setStyle(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3">
                 <option value="hollywood">Hollywood realistic</option>
                 <option value="anime">Japanese 2D anime</option>
+                <option value="chinese-cinema">Chinese cinema</option>
+                <option value="african-cinema">African cinema</option>
+                <option value="worldwide">Worldwide cinema</option>
               </select>
             </label>
             <label className="text-sm font-semibold">Genre
