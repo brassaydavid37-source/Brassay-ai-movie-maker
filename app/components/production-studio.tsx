@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
+import { getSupportedRecordingFormat } from "../lib/media-export";
 
 type Clip = { id: string; name: string; url: string; file: File };
 type StoryScene = { title?: string; description?: string; prompt?: string };
@@ -118,13 +119,13 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       return;
     }
     const stream = capture.call(video);
-    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
-    if (!mime) {
+    const format = getSupportedRecordingFormat();
+    if (!format) {
       video.remove();
-      setError("This browser does not support WebM movie export.");
+      setError("This browser cannot record MP4 or WebM. Try the latest Chrome on Android.");
       return;
     }
-    const recorder = new MediaRecorder(stream, { mimeType: mime });
+    const recorder = new MediaRecorder(stream, { mimeType: format.mimeType });
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     recorder.onerror = () => {
@@ -133,18 +134,18 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       video.remove();
     };
     recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: mime });
+      const blob = new Blob(chunks, { type: format.mimeType });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       const safeTitle = movieTitle.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "brassay-movie";
-      link.download = `${safeTitle}-movie.webm`;
+      link.download = `${safeTitle}-movie.${format.extension}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
       video.remove();
       setExporting(false);
-      setStatus("Movie exported as a WebM video file. You can save it on your Android phone.");
+      setStatus(`Movie exported as ${format.extension.toUpperCase()}. You can save it on your Android phone.`);
     };
     let index = 0;
     const playNext = async () => {
@@ -232,7 +233,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">3. Video clip editor and movie export</h2>
-        <p className="mt-1 text-sm text-slate-400">Add generated scenes or your own video files, preview them and arrange the order.</p>
+        <p className="mt-1 text-sm text-slate-400">Add generated scenes or your own video files, preview them and arrange the order. Export as MP4 when supported, otherwise WebM.</p>
         <input ref={inputRef} type="file" accept="video/*" multiple onChange={e => addFiles(e.target.files)} className="hidden" />
         <div className="mt-5 flex flex-wrap gap-3">
           <button onClick={() => inputRef.current?.click()} className="rounded-xl border border-purple-500 px-5 py-3 font-semibold text-purple-200">＋ Add video clips</button>
@@ -240,7 +241,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
         </div>
         {activeClip && <div className="mt-5"><video key={activeClip.id} src={activeClip.url} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><p className="mt-2 text-sm text-slate-300">{activeClip.name}</p></div>}
         {clips.length > 0 ? <ol className="mt-5 space-y-2">{clips.map((clip, index) => <li key={clip.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-950 p-3"><button onClick={() => setActive(clip.id)} className="min-w-0 flex-1 truncate text-left text-sm">{index + 1}. {clip.name}</button><button onClick={() => move(index, -1)} aria-label="Move up" className="rounded bg-slate-800 px-3 py-2">↑</button><button onClick={() => move(index, 1)} aria-label="Move down" className="rounded bg-slate-800 px-3 py-2">↓</button><button onClick={() => removeClip(clip.id)} className="rounded bg-red-950 px-3 py-2 text-red-200">Remove</button></li>)}</ol> : <p className="mt-5 rounded-xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">Your video clips will appear here.</p>}
-        <p className="mt-4 text-xs leading-5 text-amber-200/80">Export currently creates a combined WebM file in your browser, not MP4. Neural image, video and voice models are not included yet. Keep this page open during export. Very long movies or large clips may exceed your phone's available memory. Your local clips stay in this browser session.</p>
+        <p className="mt-4 text-xs leading-5 text-amber-200/80">BRASSAY exports MP4 when your browser supports MP4 recording; otherwise it uses WebM. This is local browser encoding, not neural video generation. Neural image, video and voice models are not included yet. Keep this page open during export. Very long movies or large clips may exceed your phone's available memory. Your local clips stay in this browser session.</p>
       </section>
       {status && <p role="status" className="rounded-xl bg-emerald-950 p-4 text-sm text-emerald-200">{status}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-950 p-4 text-sm text-red-200">{error}</p>}
