@@ -16,7 +16,18 @@ type EngineStatus = {
     videoGeneration?: string;
     voiceGeneration?: string;
     paidProviderCalls?: boolean;
+    gpuWorker?: string;
+    imageGeneration?: string;
   };
+};
+
+type WorkerHealth = {
+  ok?: boolean;
+  status?: string;
+  workerId?: string;
+  capabilities?: string[];
+  modelVersions?: Record<string, string>;
+  message?: string;
 };
 
 export default function OwnerPage() {
@@ -28,6 +39,8 @@ export default function OwnerPage() {
   const [isOwner, setIsOwner] = useState(false);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
   const [engineBusy, setEngineBusy] = useState(false);
+  const [worker, setWorker] = useState<WorkerHealth | null>(null);
+  const [workerBusy, setWorkerBusy] = useState(false);
 
   async function checkEngine(token: string) {
     setEngineBusy(true);
@@ -87,6 +100,30 @@ export default function OwnerPage() {
     setBusy(false);
   }
 
+  async function checkWorker() {
+    if (!supabase) return;
+    setWorkerBusy(true);
+    setWorker(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        setWorker({ ok: false, status: "sign_in_required" });
+        return;
+      }
+      const response = await fetch("/api/engine/worker-health", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const result = await response.json() as WorkerHealth;
+      setWorker(result);
+    } catch {
+      setWorker({ ok: false, status: "health_check_failed" });
+    } finally {
+      setWorkerBusy(false);
+    }
+  }
+
   async function refreshEngine() {
     if (!supabase) return;
     const { data } = await supabase.auth.getSession();
@@ -103,6 +140,7 @@ export default function OwnerPage() {
     await supabase?.auth.signOut();
     setIsOwner(false);
     setEngine(null);
+    setWorker(null);
     setStatus("Signed out.");
   }
 
@@ -139,6 +177,17 @@ export default function OwnerPage() {
               <div className="flex justify-between gap-3"><dt className="text-slate-400">Paid provider calls</dt><dd>{engine.privateEngine.paidProviderCalls ? "Enabled" : "Off"}</dd></div>
             </dl>
           )}
+          <div className="mt-4 rounded-lg border border-slate-700 bg-slate-900 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-cyan-200">Private GPU worker</h3>
+              <span className={worker?.ok ? "text-xs font-bold text-emerald-300" : "text-xs font-bold text-amber-300"}>{workerBusy ? "CHECKING" : worker?.ok ? "HEALTHY" : worker?.status?.replaceAll("_", " ").toUpperCase() || "NOT CHECKED"}</span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-slate-400">Checks the private worker using a server-side secret. No worker is assumed to exist until a real machine is connected.</p>
+            {worker?.workerId && <p className="mt-2 text-xs text-slate-300">Worker: {worker.workerId}</p>}
+            {worker?.capabilities?.length ? <p className="mt-1 text-xs text-slate-300">Capabilities: {worker.capabilities.join(", ")}</p> : null}
+            {worker?.status === "worker_not_connected" && <p className="mt-2 text-xs text-amber-200">No GPU worker is configured yet. This check does not start paid services.</p>}
+            <button type="button" onClick={checkWorker} disabled={!isOwner || workerBusy} className="mt-3 w-full rounded-lg border border-cyan-700 px-3 py-2 text-xs font-bold text-cyan-200 disabled:opacity-40">{workerBusy ? "Checking private worker..." : "Check private GPU worker"}</button>
+          </div>
           <button type="button" onClick={refreshEngine} disabled={!isOwner || engineBusy} className="mt-4 w-full rounded-lg border border-cyan-700 px-4 py-3 text-sm font-bold text-cyan-200 disabled:opacity-40">
             {engineBusy ? "Checking connection..." : "Check engine connection"}
           </button>
