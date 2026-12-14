@@ -32,3 +32,8 @@ Until then, BRASSAY must report neural generation as unavailable. The current sh
 ## Private worker health protocol
 
 The owner-only endpoint `GET /api/engine/worker-health` verifies the Supabase bearer session against `BRASSAY_OWNER_EMAIL`, then probes `GET {BRASSAY_GPU_WORKER_URL}/health` over HTTPS using the server-only `BRASSAY_GPU_WORKER_TOKEN`. The token is never returned to the browser. The worker should return JSON with `healthy: true`, `workerId`, `capabilities` (image/video/voice), and `modelVersions`. The route fails closed and times out if the worker cannot be reached. Configure both worker environment variables only after an actual worker has been provisioned; do not use placeholder URLs or tokens.
+
+
+## Future owned GPU computer package
+
+A starter service is now in `worker/`. It includes bearer-token protection, a health endpoint, hardware/model-file detection, setup instructions, and intentionally disabled inference routes. It is a deployment scaffold only: it contains no neural weights and does not generate image, video, or voice output. The health signal is not a model-quality certification. Follow `worker/README.md` when BRASSAY has a suitable owned GPU computer. Keep the worker disconnected until the machine, models, HTTPS endpoint, and acceptance tests are real.
