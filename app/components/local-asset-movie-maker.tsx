@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getSupportedRecordingFormat } from "@/app/lib/media-export";
 
 type Scene = { title?: string; description?: string };
 type Asset = { id: string; name: string; url: string };
@@ -132,13 +133,13 @@ export default function LocalAssetMovieMaker({ title, scenes }: Props) {
       })));
 
       const stream = canvas.captureStream(20);
-      const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-      if (!mimeType) {
+      const format = getSupportedRecordingFormat();
+      if (!format) {
         stream.getTracks().forEach(track => track.stop());
-        throw new Error("WebM recording is not supported in this browser.");
+        throw new Error("This browser cannot record MP4 or WebM video.");
       }
 
-      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2_000_000 });
+      const recorder = new MediaRecorder(stream, { mimeType: format.mimeType, videoBitsPerSecond: 2_000_000 });
       const chunks: BlobPart[] = [];
       recorder.ondataavailable = event => {
         if (event.data.size) chunks.push(event.data);
@@ -149,16 +150,16 @@ export default function LocalAssetMovieMaker({ title, scenes }: Props) {
         setError("Video recording failed. Try using fewer or smaller images.");
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: mimeType });
+        const blob = new Blob(chunks, { type: format.mimeType });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "brassay-image-motion-cut.webm";
+        link.download = `brassay-image-motion-cut.${format.extension}`;
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 60000);
         stream.getTracks().forEach(track => track.stop());
         setBusy(false);
-        setStatus("Your image-based motion cut has been exported as WebM. It uses your images with camera movement and titles; it is not AI-generated footage.");
+        setStatus(`Your image-based motion cut has been exported as ${format.extension.toUpperCase()}. It uses your images with camera movement and titles; it is not AI-generated footage.`);
       };
 
       const totalMs = images.length * CLIP_SECONDS * 1000;
@@ -187,7 +188,7 @@ export default function LocalAssetMovieMaker({ title, scenes }: Props) {
     <section className="mt-8 rounded-2xl border border-cyan-800 bg-slate-900 p-5 sm:p-7">
       <p className="text-xs font-bold tracking-[0.2em] text-cyan-300">BRASSAY LOCAL MEDIA ENGINE • NO AI API</p>
       <h2 className="mt-2 text-2xl font-black">Turn your images into a moving film cut</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-300">Choose up to 8 images from your Android phone. BRASSAY adds slow cinematic camera movement, scene captions and fades, then records a WebM video locally in your browser. Your images stay on your device during rendering.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-300">Choose up to 8 images from your Android phone. BRASSAY adds slow cinematic camera movement, scene captions and fades, then records MP4 when your browser supports it, otherwise WebM. Your images stay on your device during rendering.</p>
       <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={event => addFiles(event.target.files)} />
       <button type="button" onClick={() => inputRef.current?.click()} disabled={busy || assets.length >= 8} className="mt-4 w-full rounded-xl border border-cyan-500 px-4 py-3 font-bold text-cyan-200 disabled:opacity-50">Add images from phone ({assets.length}/8)</button>
       {assets.length > 0 && <ol className="mt-4 space-y-2">
@@ -203,7 +204,7 @@ export default function LocalAssetMovieMaker({ title, scenes }: Props) {
       <button type="button" onClick={renderMovie} disabled={busy || assets.length === 0} className="mt-4 w-full rounded-xl bg-cyan-700 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering locally…" : "CREATE IMAGE-MOTION VIDEO"}</button>
       {status && <p role="status" className="mt-3 rounded-lg bg-cyan-950 p-3 text-sm text-cyan-200">{status}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-300">{error}</p>}
-      <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM, 4 seconds per image, up to 32 seconds. This is an editing and motion-rendering step, not a trained text-to-video model.</p>
+      <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 MP4 when supported, otherwise WebM; 4 seconds per image, up to 32 seconds. This is an editing and motion-rendering step, not a trained text-to-video model.</p>
     </section>
   );
 }
