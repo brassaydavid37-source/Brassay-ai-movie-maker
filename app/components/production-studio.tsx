@@ -177,7 +177,7 @@ export default function ProductionStudio() {
       id: crypto.randomUUID(),
       name: "Imported scene video",
       url: generatedVideoUrl,
-      file: new File([], "wan-2-6-scene.mp4", { type: "video/mp4" })
+      file: new File([], "brassay-local-animatic.webm", { type: "video/webm" })
     };
     setClips(old => [...old, clip]);
     setActive(clip.id);
@@ -212,7 +212,7 @@ export default function ProductionStudio() {
         <label className="mt-4 block text-sm font-semibold">Scene prompt</label>
         <textarea value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} maxLength={5000} rows={5} placeholder="Example: A cinematic wide shot of a masked guardian standing on a rain-soaked rooftop at night..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <p className="mt-3 text-xs leading-5 text-amber-200">No paid API is called. This creates a short graphic storyboard animation in your browser; independent neural video synthesis is still future development.</p>
-        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Generating WAN 2.6 scene..." : "Render 6-second local animatic"}</button>
+        <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Rendering local animatic..." : "Render 6-second local animatic"}</button>
         {generatedVideoUrl && <div className="mt-5 space-y-3"><video src={generatedVideoUrl} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><button onClick={addGeneratedVideo} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold">Add scene to movie clips</button></div>}
       </section>
 
