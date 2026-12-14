@@ -43,10 +43,15 @@ export async function POST(request: Request) {
     const body = await request.json();
     const idea = clean(body.idea || body.prompt, "", 1200);
     const genre = clean(body.genre, "Adventure", 60);
-    const style = body.style === "anime" ? "anime" : "hollywood";
-    const styleName = style === "anime"
-      ? "polished Japanese 2D anime"
-      : "Hollywood live-action realistic cinema";
+    const style = typeof body.style === "string" ? body.style : "hollywood";
+    const styleNames: Record<string, string> = {
+      hollywood: "Hollywood live-action realistic cinema",
+      anime: "polished Japanese 2D anime",
+      "chinese-cinema": "Chinese cinematic storytelling and visual design",
+      "african-cinema": "African cinema grounded in the chosen community and setting",
+      worldwide: "worldwide cinema with culturally respectful, original visual design"
+    };
+    const styleName = styleNames[style] || styleNames.hollywood;
     const duration = clean(body.duration, "30 minutes", 40);
     const mode = body.mode === "characters" ? "characters" : "movie";
 
