@@ -217,7 +217,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
           <h3 className="font-semibold text-purple-200">Story pipeline · {scenes.length} planned scene(s)</h3>
           <p className="mt-1 text-xs text-slate-400">Choose a scene to send its story description into the local storyboard renderer.</p>
           <div className="mt-3 grid gap-2">
-            {scenes.map((scene, index) => <button key={index} type="button" onClick={() => { setVideoPrompt([scene.title, scene.description, scene.prompt].filter(Boolean).join("\\n\\n")); setStatus(`Scene ${index + 1} loaded into the storyboard prompt. Render it, then add it to the timeline.`); }} className="rounded-lg border border-slate-700 p-3 text-left text-sm hover:border-purple-500">
+            {scenes.map((scene, index) => <button key={index} type="button" onClick={() => { setVideoPrompt([scene.title, scene.description, scene.prompt].filter(Boolean).join("\n\n")); setStatus(`Scene ${index + 1} loaded into the storyboard prompt. Render it, then add it to the timeline.`); }} className="rounded-lg border border-slate-700 p-3 text-left text-sm hover:border-purple-500">
               <span className="font-semibold text-white">{index + 1}. {scene.title || `Scene ${index + 1}`}</span>
               <span className="mt-1 block text-slate-400">{(scene.description || scene.prompt || "No scene description").slice(0, 180)}</span>
             </button>)}
