@@ -186,7 +186,7 @@ export default function Home() {
             <h2 className="text-xl font-bold text-purple-300">Your Production Workspace</h2>
             <p className="mt-2 text-sm text-slate-400">Import video clips, arrange your timeline, create optional audio, and export a combined WebM file.</p>
           </div>
-          <ProductionStudio />
+          <ProductionStudio movieTitle={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         </section>
         <footer className="mt-10 text-center text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved.</footer>
       </div>
