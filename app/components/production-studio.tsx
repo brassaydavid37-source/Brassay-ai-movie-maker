@@ -4,8 +4,10 @@ import { useMemo, useRef, useState } from "react";
 import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
 
 type Clip = { id: string; name: string; url: string; file: File };
+type StoryScene = { title?: string; description?: string; prompt?: string };
+type ProductionStudioProps = { movieTitle?: string; scenes?: StoryScene[] };
 
-export default function ProductionStudio() {
+export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie", scenes = [] }: ProductionStudioProps) {
   const [clips, setClips] = useState<Clip[]>([]);
   const [active, setActive] = useState("");
   const [dialogue, setDialogue] = useState("");
@@ -135,7 +137,8 @@ export default function ProductionStudio() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "brassay-studios-movie.webm";
+      const safeTitle = movieTitle.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "brassay-movie";
+      link.download = `${safeTitle}-movie.webm`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
@@ -175,7 +178,7 @@ export default function ProductionStudio() {
     if (!generatedVideoUrl) return;
     const clip: Clip = {
       id: crypto.randomUUID(),
-      name: "Imported scene video",
+      name: `Scene ${clips.length + 1} · BRASSAY storyboard`,
       url: generatedVideoUrl,
       file: new File([], "brassay-local-animatic.webm", { type: "video/webm" })
     };
@@ -189,6 +192,7 @@ export default function ProductionStudio() {
       <header className="text-center">
         <p className="text-sm font-bold tracking-[0.3em] text-purple-400">BRASSAY STUDIOS</p>
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">BRASSAY MOVIE EDITOR</h1>
+        <p className="mt-2 text-sm text-purple-200">{movieTitle}</p>
         <p className="mt-2 text-slate-400">Prepare prompts, import media, arrange clips and export your movie on Android.</p>
       </header>
 
@@ -209,6 +213,16 @@ export default function ProductionStudio() {
       <section className="rounded-2xl border border-purple-700 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">2. Prepare your video scene</h2>
         <p className="mt-2 text-sm leading-6 text-slate-300">Write a scene prompt and render a short local storyboard animatic. This creates graphic motion, not photorealistic AI footage.</p>
+        {scenes.length > 0 && <div className="mt-4 rounded-xl border border-purple-900 bg-slate-950 p-4">
+          <h3 className="font-semibold text-purple-200">Story pipeline · {scenes.length} planned scene(s)</h3>
+          <p className="mt-1 text-xs text-slate-400">Choose a scene to send its story description into the local storyboard renderer.</p>
+          <div className="mt-3 grid gap-2">
+            {scenes.map((scene, index) => <button key={index} type="button" onClick={() => { setVideoPrompt([scene.title, scene.description, scene.prompt].filter(Boolean).join("\\n\\n")); setStatus(`Scene ${index + 1} loaded into the storyboard prompt. Render it, then add it to the timeline.`); }} className="rounded-lg border border-slate-700 p-3 text-left text-sm hover:border-purple-500">
+              <span className="font-semibold text-white">{index + 1}. {scene.title || `Scene ${index + 1}`}</span>
+              <span className="mt-1 block text-slate-400">{(scene.description || scene.prompt || "No scene description").slice(0, 180)}</span>
+            </button>)}
+          </div>
+        </div>}
         <label className="mt-4 block text-sm font-semibold">Scene prompt</label>
         <textarea value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} maxLength={5000} rows={5} placeholder="Example: A cinematic wide shot of a masked guardian standing on a rain-soaked rooftop at night..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <p className="mt-3 text-xs leading-5 text-amber-200">No paid API is called. This creates a short graphic storyboard animation in your browser; independent neural video synthesis is still future development.</p>
