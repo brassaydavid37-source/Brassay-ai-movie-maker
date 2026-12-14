@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { planBrassayShots } from "@/app/lib/brassay-video-engine";
+import { getSupportedRecordingFormat } from "@/app/lib/media-export";
 
 type Scene = { title?: string; description?: string; prompt?: string; camera?: string; environment?: string; action?: string; mood?: string };
 type Props = { title: string; idea: string; genre: string; style: string; scenes: Scene[] };
@@ -238,20 +239,20 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     const fps = 20;
     const stream = canvas.captureStream(fps);
-    const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) { stream.getTracks().forEach(track => track.stop()); setError("WebM recording is not supported by this browser."); return; }
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_800_000 });
+    const format = getSupportedRecordingFormat();
+    if (!format) { stream.getTracks().forEach(track => track.stop()); setError("This browser cannot record MP4 or WebM video."); return; }
+    const recorder = new MediaRecorder(stream, { mimeType: format.mimeType, videoBitsPerSecond: 1_800_000 });
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => { setError("Movie recording failed. Try again with fewer scenes."); setBusy(false); stream.getTracks().forEach(track => track.stop()); };
     recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: mimeType });
+      const blob = new Blob(chunks, { type: format.mimeType });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url; link.download = "brassay-first-cut.webm"; link.click();
+      link.href = url; link.download = `brassay-first-cut.${format.extension}`; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       stream.getTracks().forEach(track => track.stop());
-      setBusy(false); setStatus("Your BRASSAY Cinematic V2 animatic has been rendered and downloaded. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.");
+      setBusy(false); setStatus(`Your BRASSAY Cinematic V2 animatic has been downloaded as ${format.extension.toUpperCase()}. Camera direction and scene motion are procedurally animated; this is not photorealistic AI footage.`);
     };
     setBusy(true); setError(""); setStatus("Rendering your BRASSAY animated movie locally. Keep this page open.");
     recorder.start(1000);
@@ -309,6 +310,6 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     <button onClick={renderMovie} disabled={busy || !idea.trim()} className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-4 font-bold text-white disabled:opacity-50">{busy ? "Rendering your movie on this phone…" : "CREATE AND DOWNLOAD MOVIE VIDEO"}</button>
     {status && <p role="status" className="mt-3 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{status}</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-950 p-3 text-sm text-red-200">{error}</p>}
-    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 WebM • shot durations follow the BRASSAY shot plan • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
+    <p className="mt-3 text-xs text-slate-500">Output: 960 × 540 MP4 when supported, otherwise WebM • shot durations follow the BRASSAY shot plan • environments and basic actions are inferred from storyboard text. Rendering uses your phone browser and may take time. The smaller 540p render is tuned to reduce Android memory and battery load.</p>
   </section>;
 }
