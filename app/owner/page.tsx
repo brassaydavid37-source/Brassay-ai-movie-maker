@@ -64,6 +64,7 @@ export default function OwnerPage() {
       }
       setIsOwner(Boolean(result.ownerVerified));
       setStatus(result.message || "BRASSAY owner connection checked.");
+      if (result.ownerVerified) void loadActivity(token);
     } catch {
       setEngine(null);
       setStatus("Could not reach the BRASSAY private engine status endpoint. Please try again.");
@@ -102,11 +103,37 @@ export default function OwnerPage() {
       setBusy(false);
       return;
     }
+    await recordActivity({ eventName: "auth.sign_in", category: "auth" });
     await checkEngine(data.session.access_token);
     setBusy(false);
   }
 
-  async function loadActivity(token?: string) {\n    if (!supabase) return;\n    setActivityBusy(true); setActivityError("");\n    try {\n      let accessToken = token;\n      if (!accessToken) { const { data } = await supabase.auth.getSession(); accessToken = data.session?.access_token; }\n      if (!accessToken) throw new Error("Sign in required.");\n      const response = await fetch("/api/owner/activity", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Could not load activity.");\n      setActivity(Array.isArray(data.events) ? data.events : []);\n    } catch (error) { setActivityError(error instanceof Error ? error.message : "Could not load activity."); }\n    finally { setActivityBusy(false); }\n  }\n\n  async function checkWorker() {
+  async function loadActivity(token?: string) {
+    if (!supabase) return;
+    setActivityBusy(true);
+    setActivityError("");
+    try {
+      let accessToken = token;
+      if (!accessToken) {
+        const { data } = await supabase.auth.getSession();
+        accessToken = data.session?.access_token;
+      }
+      if (!accessToken) throw new Error("Sign in required.");
+      const response = await fetch("/api/owner/activity", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load activity.");
+      setActivity(Array.isArray(data.events) ? data.events : []);
+    } catch (error) {
+      setActivityError(error instanceof Error ? error.message : "Could not load activity.");
+    } finally {
+      setActivityBusy(false);
+    }
+  }
+
+  async function checkWorker() {
     if (!supabase) return;
     setWorkerBusy(true);
     setWorker(null);
