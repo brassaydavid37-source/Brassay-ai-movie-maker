@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const ownerEmail = process.env.BRASSAY_OWNER_EMAIL?.trim().toLowerCase();
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "").trim();
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
 
   if (!url || !publicKey || !serviceKey || !ownerEmail) {
     return NextResponse.json({ error: "Owner activity monitor is not configured." }, { status: 503 });
