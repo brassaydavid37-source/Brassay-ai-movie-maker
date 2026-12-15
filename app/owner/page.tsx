@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
+import { recordActivity } from "@/lib/activity";
 
 type EngineStatus = {
   connected?: boolean;
@@ -20,6 +21,8 @@ type EngineStatus = {
     imageGeneration?: string;
   };
 };
+
+type ActivityEvent = { id: number; actor_user_id: string | null; event_name: string; category: string; outcome: string; created_at: string; metadata: Record<string, unknown> };
 
 type WorkerHealth = {
   ok?: boolean;
@@ -41,6 +44,9 @@ export default function OwnerPage() {
   const [engineBusy, setEngineBusy] = useState(false);
   const [worker, setWorker] = useState<WorkerHealth | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
+  const [activity, setActivity] = useState<ActivityEvent[]>([]);
+  const [activityError, setActivityError] = useState("");
+  const [activityBusy, setActivityBusy] = useState(false);
 
   async function checkEngine(token: string) {
     setEngineBusy(true);
@@ -100,7 +106,7 @@ export default function OwnerPage() {
     setBusy(false);
   }
 
-  async function checkWorker() {
+  async function loadActivity(token?: string) {\n    if (!supabase) return;\n    setActivityBusy(true); setActivityError("");\n    try {\n      let accessToken = token;\n      if (!accessToken) { const { data } = await supabase.auth.getSession(); accessToken = data.session?.access_token; }\n      if (!accessToken) throw new Error("Sign in required.");\n      const response = await fetch("/api/owner/activity", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Could not load activity.");\n      setActivity(Array.isArray(data.events) ? data.events : []);\n    } catch (error) { setActivityError(error instanceof Error ? error.message : "Could not load activity."); }\n    finally { setActivityBusy(false); }\n  }\n\n  async function checkWorker() {
     if (!supabase) return;
     setWorkerBusy(true);
     setWorker(null);
@@ -141,7 +147,7 @@ export default function OwnerPage() {
     setIsOwner(false);
     setEngine(null);
     setWorker(null);
-    setStatus("Signed out.");
+    setActivity([]);\n    setStatus("Signed out.");
   }
 
   return (
@@ -193,6 +199,21 @@ export default function OwnerPage() {
           </button>
         </div>
 
+        {isOwner && <section className="mt-6 rounded-xl border border-cyan-800 bg-slate-950 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div><h2 className="font-bold text-cyan-300">Customer Activity Monitor</h2><p className="mt-1 text-xs text-slate-400">Latest customer and studio events. Customer IDs are shown instead of private account details.</p></div>
+            <button type="button" onClick={() => loadActivity()} disabled={activityBusy} className="rounded-lg border border-cyan-700 px-3 py-2 text-xs font-bold text-cyan-200 disabled:opacity-50">{activityBusy ? "Loading..." : "Refresh"}</button>
+          </div>
+          {activityError && <p className="mt-3 rounded-lg bg-amber-950 p-3 text-xs text-amber-200">{activityError}</p>}
+          {!activityError && activity.length === 0 && <p className="mt-3 text-sm text-slate-400">No activity records yet. Apply the activity audit migration and configure the server key to start collecting events.</p>}
+          <div className="mt-3 space-y-2">
+            {activity.map(item => <div key={item.id} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-white">{item.event_name.replaceAll(".", " · ").replaceAll("_", " ")}</strong><span className="text-xs text-cyan-300">{item.category}</span></div>
+              <p className="mt-1 break-all text-xs text-slate-400">Customer: {item.actor_user_id || "System"} · {item.outcome}</p>
+              <p className="mt-1 text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
+            </div>)}
+          </div>
+        </section>}
         {isOwner && <div className="mt-4 rounded-xl border border-emerald-700 p-4 text-emerald-300"><strong>Studio owner identity verified</strong><p className="mt-1 text-sm">Your owner account is recognized. This verification does not mean the AI video or voice engines are complete. The app currently makes story plans and short browser-rendered animatics; the private video-generation engine remains a development task.</p></div>}
         <div className="mt-6 flex gap-3">
           <button onClick={signOut} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Sign out</button>
