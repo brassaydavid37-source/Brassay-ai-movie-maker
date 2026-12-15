@@ -244,7 +244,7 @@ export default function OwnerPage() {
         </section>}
         {isOwner && <div className="mt-4 rounded-xl border border-emerald-700 p-4 text-emerald-300"><strong>Studio owner identity verified</strong><p className="mt-1 text-sm">Your owner account is recognized. This verification does not mean the AI video or voice engines are complete. The app currently makes story plans and short browser-rendered animatics; the private video-generation engine remains a development task.</p></div>}
         <div className="mt-6 flex gap-3">
-          <button onClick={signOut} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Sign out</button>
+          <a href="/owner/privacy" className="rounded-lg bg-cyan-800 px-4 py-2 text-sm font-semibold">Privacy requests</a>\n          <button onClick={signOut} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Sign out</button>
           <button onClick={() => router.push("/")} className="rounded-lg bg-slate-700 px-4 py-2 text-sm">Back to movie maker</button>
         </div>
       </section>
