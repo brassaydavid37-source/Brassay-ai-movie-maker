@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
 import { getSupportedRecordingFormat } from "../lib/media-export";
+import { recordActivity } from "@/lib/activity";
 
 type Clip = { id: string; name: string; url: string; file: File };
 type StoryScene = { title?: string; description?: string; prompt?: string };
@@ -33,6 +34,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
     if (!active && added[0]) setActive(added[0].id);
     setError(incoming.length ? "" : "Choose video files such as MP4 or WebM.");
     setStatus(incoming.length ? `${incoming.length} clip(s) added. Arrange them below before exporting.` : "");
+    if (incoming.length) void recordActivity({ eventName: "media.uploaded", category: "media", metadata: { mediaType: "video", format: incoming.length + " clip(s)" } });
   }
 
   function move(index: number, direction: -1 | 1) {
@@ -100,6 +102,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       if (!blob.size) throw new Error("The browser produced an empty video file.");
       const url = URL.createObjectURL(blob); setGeneratedVideoUrl(url);
       setStatus("Your 6-second local storyboard animatic is ready. Add it to the timeline. This is graphic animation, not neural AI footage.");
+      void recordActivity({ eventName: "production.job_completed", category: "production", metadata: { jobType: "local-storyboard-render" } });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Local scene rendering failed."); }
     finally { setVideoBusy(false); }
   }
@@ -146,6 +149,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       video.remove();
       setExporting(false);
       setStatus(`Movie exported as ${format.extension.toUpperCase()}. You can save it on your Android phone.`);
+      void recordActivity({ eventName: "media.exported", category: "media", metadata: { mediaType: "movie", format: format.extension, projectTitle: movieTitle } });
     };
     let index = 0;
     const playNext = async () => {
@@ -186,6 +190,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
     setClips(old => [...old, clip]);
     setActive(clip.id);
     setStatus("Imported scene added to your editing timeline.");
+    void recordActivity({ eventName: "media.uploaded", category: "media", metadata: { mediaType: "generated-storyboard" } });
   }
 
   return <section className="mt-8 space-y-7">
