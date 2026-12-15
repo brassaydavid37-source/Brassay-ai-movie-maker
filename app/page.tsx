@@ -45,8 +45,9 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed.");
       setResult(data);
-      void recordActivity({ eventName: mode === "characters" ? "production.story_started" : "production.story_started", category: "production", metadata: { genre, style, duration, mode } });
+      void recordActivity({ eventName: "production.job_completed", category: "production", metadata: { genre, style, duration, mode } });
     } catch (err) {
+      void recordActivity({ eventName: "production.job_failed", category: "production", outcome: "failure", metadata: { jobType: mode, failureCode: "story_planning_failed" } });
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally { setLoading(false); }
   }
