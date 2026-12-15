@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         p_category: category,
         p_entity_type: typeof body.entityType === "string" ? body.entityType.slice(0, 60) : null,
         p_entity_id: typeof body.entityId === "string" ? body.entityId.slice(0, 100) : null,
-        p_outcome: "success",
+        p_outcome: body.outcome === "failure" ? "failure" : "success",
         p_source: "api",
         p_metadata: metadata
       }),
