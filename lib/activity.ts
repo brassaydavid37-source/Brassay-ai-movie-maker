@@ -6,6 +6,7 @@ type ActivityInput = {
   entityType?: string;
   entityId?: string;
   metadata?: Record<string, string | number | boolean>;
+  outcome?: "success" | "failure";
 };
 
 export async function recordActivity(input: ActivityInput) {
