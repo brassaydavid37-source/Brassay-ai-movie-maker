@@ -174,7 +174,8 @@ export default function OwnerPage() {
     setIsOwner(false);
     setEngine(null);
     setWorker(null);
-    setActivity([]);\n    setStatus("Signed out.");
+    setActivity([]);
+    setStatus("Signed out.");
   }
 
   return (
