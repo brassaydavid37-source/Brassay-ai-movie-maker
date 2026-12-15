@@ -6,6 +6,7 @@ import ProductionStudio from "@/app/components/production-studio";
 import CharacterReferenceStudio from "@/app/components/character-reference-studio";
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
 import LocalAssetMovieMaker from "@/app/components/local-asset-movie-maker";
+import { recordActivity } from "@/lib/activity";
 
 type Character = { name?: string; description?: string; prompt?: string };
 type MovieResult = {
@@ -44,6 +45,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed.");
       setResult(data);
+      void recordActivity({ eventName: mode === "characters" ? "production.story_started" : "production.story_started", category: "production", metadata: { genre, style, duration, mode } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally { setLoading(false); }
@@ -55,6 +57,7 @@ export default function Home() {
       const response = await fetch("/api/nardopay", { method: "POST" });
       const data = await response.json();
       if (!response.ok || !data.url) throw new Error(data.error || "Could not create checkout link.");
+      void recordActivity({ eventName: "billing.checkout_created", category: "billing", metadata: { provider: "NardoPay" } });
       window.location.href = data.url;
     } catch (err) {
       setPaymentError(err instanceof Error ? err.message : "Payment setup failed.");
@@ -77,6 +80,7 @@ export default function Home() {
     link.click();
     URL.revokeObjectURL(url);
     setProjectMessage("Project file saved. Keep it safe: you can import this same file on another phone or computer running BRASSAY.");
+    void recordActivity({ eventName: "project.exported", category: "project", metadata: { format: "brassay-project", projectTitle: project.movie.title } });
   }
 
   async function importProject(file?: File) {
@@ -95,6 +99,7 @@ export default function Home() {
       setResult(movie.result && typeof movie.result === "object" ? movie.result as MovieResult : null);
       setError("");
       setProjectMessage("BRASSAY project loaded. You can continue editing and export it again on this device.");
+      void recordActivity({ eventName: "project.imported", category: "project", metadata: { format: "brassay-project", projectTitle: typeof movie.title === "string" ? movie.title : "Imported project" } });
     } catch (err) {
       setProjectMessage(err instanceof Error ? err.message : "Could not open this project file.");
     } finally {
