@@ -7,6 +7,7 @@ import CharacterReferenceStudio from "@/app/components/character-reference-studi
 import InstantMovieMaker from "@/app/components/instant-movie-maker";
 import LocalAssetMovieMaker from "@/app/components/local-asset-movie-maker";
 import { recordActivity } from "@/lib/activity";
+import PrivacyConsent from "@/app/components/privacy-consent";
 
 type Character = { name?: string; description?: string; prompt?: string };
 type MovieResult = {
@@ -194,7 +195,7 @@ export default function Home() {
           </div>
           <ProductionStudio movieTitle={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         </section>
-        <footer className="mt-10 text-center text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved.</footer>
+        <footer className="mt-10 flex flex-wrap justify-center gap-4 text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved. <a className="underline" href="/privacy">Privacy</a><a className="underline" href="/terms">Terms</a><a className="underline" href="/privacy-center">Privacy Center</a></footer>
       </div>
     </main>
   );
