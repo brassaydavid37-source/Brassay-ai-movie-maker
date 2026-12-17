@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { planBrassayShots } from "@/app/lib/brassay-video-engine";
-import { getSupportedRecordingFormat } from "@/app/lib/media-export";
+import { createSupportedMediaRecorder } from "@/app/lib/media-export";
 
 type Scene = { title?: string; description?: string; prompt?: string; camera?: string; environment?: string; action?: string; mood?: string };
 type Props = { title: string; idea: string; genre: string; style: string; scenes: Scene[] };
@@ -239,9 +239,9 @@ export default function InstantMovieMaker({ title, idea, genre, style, scenes }:
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     const fps = 20;
     const stream = canvas.captureStream(fps);
-    const format = getSupportedRecordingFormat();
-    if (!format) { stream.getTracks().forEach(track => track.stop()); setError("This browser cannot record MP4 or WebM video."); return; }
-    const recorder = new MediaRecorder(stream, { mimeType: format.mimeType, videoBitsPerSecond: 1_800_000 });
+    const recording = createSupportedMediaRecorder(stream, { videoBitsPerSecond: 1_800_000 });
+    if (!recording) { stream.getTracks().forEach(track => track.stop()); setError("This browser cannot create an MP4 or WebM recording. Update Chrome and try again."); return; }
+    const { recorder, format } = recording;
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => { setError("Movie recording failed. Try again with fewer scenes."); setBusy(false); stream.getTracks().forEach(track => track.stop()); };
