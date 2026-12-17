@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getSupportedRecordingFormat } from "@/app/lib/media-export";
+import { createSupportedMediaRecorder } from "@/app/lib/media-export";
 
 type Scene = { title?: string; description?: string };
 type Asset = { id: string; name: string; url: string };
@@ -133,13 +133,12 @@ export default function LocalAssetMovieMaker({ title, scenes }: Props) {
       })));
 
       const stream = canvas.captureStream(20);
-      const format = getSupportedRecordingFormat();
-      if (!format) {
+      const recording = createSupportedMediaRecorder(stream, { videoBitsPerSecond: 2_000_000 });
+      if (!recording) {
         stream.getTracks().forEach(track => track.stop());
-        throw new Error("This browser cannot record MP4 or WebM video.");
+        throw new Error("This browser cannot create an MP4 or WebM recording. Update Chrome and try again.");
       }
-
-      const recorder = new MediaRecorder(stream, { mimeType: format.mimeType, videoBitsPerSecond: 2_000_000 });
+      const { recorder, format } = recording;
       const chunks: BlobPart[] = [];
       recorder.ondataavailable = event => {
         if (event.data.size) chunks.push(event.data);
