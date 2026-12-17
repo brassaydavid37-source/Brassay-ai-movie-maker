@@ -2,28 +2,52 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const categories = new Set(["auth","project","production","media","billing","credits","account","admin","security"]);
-const events = new Set([
-  "auth.sign_in","auth.sign_out","auth.sign_in_failed",
-  "project.created","project.updated","project.deleted","project.imported","project.exported",
-  "production.story_started","production.job_queued","production.job_completed","production.job_failed",
-  "media.uploaded","media.deleted","media.exported",
-  "billing.checkout_created","billing.payment_succeeded","billing.payment_failed","billing.refund_issued",
-  "credits.purchased","credits.consumed","credits.refunded","credits.adjusted",
-  "account.profile_updated","security.access_denied","admin.role_changed"
+const eventCategories: Record<string, string> = {
+  "auth.sign_in": "auth",
+  "auth.sign_out": "auth",
+  "auth.sign_in_failed": "auth",
+  "project.created": "project",
+  "project.updated": "project",
+  "project.deleted": "project",
+  "project.imported": "project",
+  "project.exported": "project",
+  "production.story_started": "production",
+  "production.job_queued": "production",
+  "production.job_completed": "production",
+  "production.job_failed": "production",
+  "media.uploaded": "media",
+  "media.deleted": "media",
+  "media.exported": "media",
+  "billing.checkout_created": "billing",
+  "billing.payment_succeeded": "billing",
+  "billing.payment_failed": "billing",
+  "billing.refund_issued": "billing",
+  "credits.purchased": "credits",
+  "credits.consumed": "credits",
+  "credits.refunded": "credits",
+  "credits.adjusted": "credits",
+  "account.profile_updated": "account",
+  "security.access_denied": "security",
+  "admin.role_changed": "admin"
+};
+const safeMetadataKeys = new Set([
+  "format", "genre", "style", "duration", "mode", "jobType", "mediaType",
+  "creditAmount", "currency", "provider", "failureCode", "projectTitle"
 ]);
-const safeMetadataKeys = new Set(["format","genre","style","duration","mode","jobType","mediaType","creditAmount","currency","provider","failureCode","projectTitle"]);
 
 export async function POST(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "").trim();
 
   if (!url || !publicKey || !serviceKey) {
     return NextResponse.json({ error: "Activity tracking is not fully configured. Add the Supabase service-role key as a server-only Vercel environment variable." }, { status: 503 });
   }
   if (!token) return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 8192) return NextResponse.json({ error: "Activity payload is too large." }, { status: 413 });
 
   try {
     const authResponse = await fetch(new URL("/auth/v1/user", url), {
@@ -32,19 +56,26 @@ export async function POST(request: Request) {
     if (!authResponse.ok) return NextResponse.json({ error: "Session could not be verified." }, { status: 401 });
     const user = await authResponse.json();
     const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid activity payload." }, { status: 400 });
+    }
+
     const eventName = typeof body.eventName === "string" ? body.eventName : "";
     const category = typeof body.category === "string" ? body.category : "";
-    if (!events.has(eventName) || !categories.has(category)) {
-      return NextResponse.json({ error: "Unsupported activity event." }, { status: 400 });
+    if (!Object.hasOwn(eventCategories, eventName) || eventCategories[eventName] !== category) {
+      return NextResponse.json({ error: "Unsupported activity event or category." }, { status: 400 });
     }
+
     const metadata: Record<string, string | number | boolean> = {};
     if (body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)) {
       for (const [key, value] of Object.entries(body.metadata)) {
-        if (safeMetadataKeys.has(key) && (typeof value === "string" || typeof value === "number" || typeof value === "boolean")) {
-          metadata[key] = typeof value === "string" ? value.slice(0, 120) : value;
-        }
+        if (!safeMetadataKeys.has(key)) continue;
+        if (typeof value === "string") metadata[key] = value.slice(0, 120);
+        else if (typeof value === "number" && Number.isFinite(value)) metadata[key] = value;
+        else if (typeof value === "boolean") metadata[key] = value;
       }
     }
+
     const rpcResponse = await fetch(new URL("/rest/v1/rpc/log_activity", url), {
       method: "POST",
       headers: {
