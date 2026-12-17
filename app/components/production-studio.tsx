@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
-import { getSupportedRecordingFormat } from "../lib/media-export";
+import { createSupportedMediaRecorder } from "../lib/media-export";
 import { recordActivity } from "@/lib/activity";
 
 type Clip = { id: string; name: string; url: string; file: File };
@@ -122,13 +122,14 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       return;
     }
     const stream = capture.call(video);
-    const format = getSupportedRecordingFormat();
-    if (!format) {
+    const recording = createSupportedMediaRecorder(stream);
+    if (!recording) {
+      stream.getTracks().forEach(track => track.stop());
       video.remove();
-      setError("This browser cannot record MP4 or WebM. Try the latest Chrome on Android.");
+      setError("This browser cannot create an MP4 or WebM recording. Update Chrome and try again.");
       return;
     }
-    const recorder = new MediaRecorder(stream, { mimeType: format.mimeType });
+    const { recorder, format } = recording;
     const chunks: BlobPart[] = [];
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     recorder.onerror = () => {
