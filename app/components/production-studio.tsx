@@ -108,6 +108,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
   }
   async function exportMovie() {
     if (!clips.length || exporting) return;
+
     const video = document.createElement("video");
     video.muted = false;
     video.playsInline = true;
@@ -115,12 +116,14 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
     video.style.position = "fixed";
     video.style.left = "-10000px";
     document.body.appendChild(video);
+
     const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
     if (!capture || typeof MediaRecorder === "undefined") {
       video.remove();
       setError("This browser cannot combine clips. Try the latest Chrome browser on Android.");
       return;
     }
+
     const stream = capture.call(video);
     const recording = createSupportedMediaRecorder(stream);
     if (!recording) {
@@ -129,53 +132,107 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       setError("This browser cannot create an MP4 or WebM recording. Update Chrome and try again.");
       return;
     }
+
     const { recorder, format } = recording;
     const chunks: BlobPart[] = [];
-    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    recorder.onerror = () => {
-      setError("Movie export failed in this browser. Try fewer or shorter clips.");
-      setExporting(false);
+    let index = 0;
+    let failed = false;
+    let cleanedUp = false;
+
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      stream.getTracks().forEach(track => track.stop());
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
       video.remove();
+      setExporting(false);
+    };
+
+    const fail = (message: string) => {
+      failed = true;
+      setError(message);
+      if (recorder.state !== "inactive") recorder.stop();
+      else cleanup();
+    };
+
+    recorder.ondataavailable = event => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    recorder.onerror = () => {
+      failed = true;
+      setError("Movie export failed in this browser. Try fewer or shorter clips.");
+      if (recorder.state === "inactive") cleanup();
     };
     recorder.onstop = () => {
+      if (failed || chunks.length === 0) {
+        cleanup();
+        return;
+      }
+
       const blob = new Blob(chunks, { type: format.mimeType });
+      if (!blob.size) {
+        setError("The browser produced an empty movie file. Please try exporting again.");
+        cleanup();
+        return;
+      }
+
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       const safeTitle = movieTitle.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "brassay-movie";
       link.download = `${safeTitle}-movie.${format.extension}`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      stream.getTracks().forEach(track => track.stop());
-      video.remove();
-      setExporting(false);
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      cleanup();
       setStatus(`Movie exported as ${format.extension.toUpperCase()}. You can save it on your Android phone.`);
       void recordActivity({ eventName: "media.exported", category: "media", metadata: { mediaType: "movie", format: format.extension, projectTitle: movieTitle } });
     };
-    let index = 0;
+
     const playNext = async () => {
+      if (failed || recorder.state !== "recording") return;
       if (index >= clips.length) {
         recorder.stop();
         return;
       }
-      video.src = clips[index].url;
+
+      const clip = clips[index++];
+      video.pause();
+      video.src = clip.url;
       video.load();
+
       try {
+        await new Promise<void>((resolve, reject) => {
+          const onReady = () => {
+            video.removeEventListener("loadeddata", onReady);
+            video.removeEventListener("error", onError);
+            resolve();
+          };
+          const onError = () => {
+            video.removeEventListener("loadeddata", onReady);
+            video.removeEventListener("error", onError);
+            reject(new Error(`Could not read ${clip.name}.`));
+          };
+          video.addEventListener("loadeddata", onReady, { once: true });
+          video.addEventListener("error", onError, { once: true });
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) onReady();
+        });
+
         await video.play();
       } catch {
-        recorder.stop();
-        setError("Playback was blocked. Tap the export button again and allow video playback.");
+        fail("A clip could not be loaded or played. Remove that clip and try exporting again.");
       }
-      index += 1;
     };
+
     video.onended = () => { void playNext(); };
     video.onerror = () => {
-      if (recorder.state === "recording") recorder.stop();
-      setError("A clip could not be read. Remove it and try another video file.");
+      if (!failed) fail("A clip could not be read. Remove it and try another video file.");
     };
+
     setExporting(true);
     setError("");
-    setStatus("Combining clips in order. Keep this page open until the download starts.");
+    setStatus("Preparing clips and combining them in order. Keep this page open until the download starts.");
     recorder.start(1000);
     await playNext();
   }
