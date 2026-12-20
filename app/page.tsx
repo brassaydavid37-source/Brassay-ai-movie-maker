@@ -194,7 +194,7 @@ export default function Home() {
           </div>
           <ProductionStudio movieTitle={result?.title || "BRASSAY Original Movie"} scenes={result?.scenes || []} />
         </section>
-        <footer className="mt-10 flex flex-wrap items-center justify-center gap-4 text-center text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved. <a className="text-purple-300 underline" href="https://brassay-connect-worldwide.vercel.app/legal">Legal Center</a> <a className="text-purple-300 underline" href="https://brassay-connect-worldwide.vercel.app/legal#connect-privacy">Privacy</a></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-center gap-4 text-center text-xs text-slate-500">© {new Date().getFullYear()} BRASSAY STUDIOS. All rights reserved. <a className="text-purple-300 underline" href="https://brassay-connect-worldwide.vercel.app/legal">Legal Center</a> <a className="text-purple-300 underline" href="https://brassay-connect-worldwide.vercel.app/legal#movie-privacy">Privacy</a></footer>
       </div>
     </main>
   );
