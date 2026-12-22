@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -48,7 +48,6 @@ export default function HomeScreen() {
     if (error || !data.url) { setMessage(error?.message ?? "Could not start Google sign-in."); setBusy(false); return; }
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
     if (result.type === "success" && result.url) {
-      const parsed = Linking.parse(result.url);
       const fragment = result.url.split("#")[1] ?? "";
       const params = new URLSearchParams(fragment);
       const access_token = params.get("access_token");
