@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "BRASSAY AI MOVIE MAKER",
+    "slug": "brassay-ai-movie-maker",
+    "scheme": "brassaymovie",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.brassaystudios.moviemaker"
+    },
+    "android": {
+      "package": "com.brassaystudios.moviemaker",
+      "adaptiveIcon": {
+        "backgroundColor": "#090b12"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
