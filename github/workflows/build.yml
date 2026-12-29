@@ -2,6 +2,7 @@
 name: BRASSAY AI MOVIE MAKER Build
 
 on:
+  pull_request:
   push:
     branches:
       - main
