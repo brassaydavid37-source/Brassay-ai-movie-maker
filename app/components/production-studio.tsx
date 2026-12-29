@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { speakWithDeviceVoice } from "../lib/brassay-production-engine";
 import { createSupportedMediaRecorder } from "@/app/lib/media-export";
 import { recordActivity } from "@/lib/activity";
+import FilmTimeline from "./film-timeline";
 
 type Clip = { id: string; name: string; url: string; file: File };
 type StoryScene = { title?: string; description?: string; prompt?: string };
@@ -175,7 +176,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">1. Character dialogue and audio</h2>
         <p className="mt-1 text-sm text-slate-400">Choose from the speech voices already installed on your phone or browser. No paid voice service is used.</p>
-        <label className="mt-5 block text-sm font-semibold">Dialogue or narration</label>
+        <label className="mt-5 block text-sm font-semibold">Actor dialogue only</label>
         <textarea value={dialogue} onChange={e => setDialogue(e.target.value)} maxLength={4000} rows={5} placeholder="Type what your character should say..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white" />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="grid gap-3">
@@ -208,6 +209,8 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
         <button onClick={generateVideo} disabled={videoBusy || !videoPrompt.trim()} className="mt-4 w-full rounded-xl bg-purple-600 p-4 font-bold disabled:opacity-50">{videoBusy ? "Rendering local animatic..." : "Render 6-second local animatic"}</button>
         {generatedVideoUrl && <div className="mt-5 space-y-3"><video src={generatedVideoUrl} controls playsInline className="max-h-[420px] w-full rounded-xl bg-black" /><button onClick={addGeneratedVideo} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold">Add scene to movie clips</button></div>}
       </section>
+
+      <FilmTimeline movieTitle={movieTitle} scenes={scenes} />
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
         <h2 className="text-xl font-bold">3. Video clip editor and movie export</h2>
