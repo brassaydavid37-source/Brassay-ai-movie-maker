@@ -1,4 +1,4 @@
-/**
+/** 
  * BRASSAY production pipeline contracts and offline-safe helpers.
  *
  * This module deliberately does not claim to contain trained neural models.
@@ -57,7 +57,7 @@ export const BRASSAY_ENGINE_CAPABILITIES: Record<string, EngineCapability> = {
 };
 
 function clean(value: string, max = 500): string {
-  return value.trim().replace(/\\s+/g, " ").slice(0, max);
+  return value.trim().replace(/\s+/g, " ").slice(0, max);
 }
 
 /** Reuses one canonical appearance description in every scene prompt. */
@@ -141,6 +141,7 @@ export function speakWithDeviceVoice(text: string, options?: {
   rate?: number;
   pitch?: number;
   lang?: string;
+  voice?: SpeechSynthesisVoice;
 }): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     return false;
@@ -149,6 +150,7 @@ export function speakWithDeviceVoice(text: string, options?: {
   utterance.rate = Math.max(0.5, Math.min(2, options?.rate ?? 1));
   utterance.pitch = Math.max(0, Math.min(2, options?.pitch ?? 1));
   if (options?.lang) utterance.lang = options.lang;
+  if (options?.voice) utterance.voice = options.voice;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
   return true;
