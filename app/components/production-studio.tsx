@@ -32,7 +32,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
     const loadVoices = () => {
       const available = window.speechSynthesis.getVoices();
       setVoices(available);
-      setVoice(current => current || available.find(item => item.lang.toLowerCase() === "en-us")?.voiceURI || available.find(item => item.lang.toLowerCase().startsWith("en"))?.voiceURI || available[0]?.voiceURI || "");
+      setVoice(current => current || available.find(item => item.lang.toLowerCase() === "en-us")?.voiceURI || available.find(item => item.lang.toLowerCase() === "en-gb")?.voiceURI || available.find(item => item.lang.toLowerCase() === "en-au")?.voiceURI || "");
     };
     loadVoices();
     window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
@@ -181,7 +181,7 @@ export default function ProductionStudio({ movieTitle = "BRASSAY STUDIOS Movie",
           <div className="grid gap-3">
             <label className="text-sm font-semibold" htmlFor="brassay-device-voice">Voice (installed on this device)</label>
             <select id="brassay-device-voice" value={voice} onChange={e => setVoice(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
-              {voices.length ? voices.map(item => <option key={item.voiceURI} value={item.voiceURI}>{item.name} · {item.lang}</option>) : <option value="">Device default voice</option>}
+              <option value="">Use neutral English default (US)</option>{voices.map(item => <option key={item.voiceURI} value={item.voiceURI}>{item.name} · {item.lang}</option>)}
             </select>
             <label className="text-sm font-semibold" htmlFor="brassay-delivery">Delivery style</label>
             <select id="brassay-delivery" value={delivery} onChange={e => setDelivery(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
